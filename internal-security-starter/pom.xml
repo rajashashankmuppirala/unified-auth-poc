@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.shashank.unifiedauth</groupId><artifactId>unified-auth-poc</artifactId><version>0.1.0</version></parent>
+  <artifactId>internal-security-starter</artifactId>
+  <name>Internal security starter</name>
+  <description>Downstream resource-server security: validation, principals, audit (no issuance, no PAT store).</description>
+  <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
+    <!-- HTTP client with SSL-bundle support: keys are fetched over a bundle that trusts the server CA (ADR-0016) -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-restclient</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.bouncycastle</groupId><artifactId>bcpkix-jdk18on</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-enforcer-plugin</artifactId>
+        <executions><execution><id>starter-has-no-issuer-dependencies</id><phase>validate</phase><goals><goal>enforce</goal></goals>
+          <configuration><rules><bannedDependencies><searchTransitive>true</searchTransitive>
+            <excludes>
+              <exclude>org.springframework.security:spring-security-oauth2-authorization-server</exclude>
+              <exclude>org.springframework.boot:spring-boot-starter-security-oauth2-authorization-server</exclude>
+              <exclude>org.springframework.boot:spring-boot-security-oauth2-authorization-server</exclude>
+            </excludes>
+            <message>The starter must not depend on the Authorization Server (FR-032).</message>
+          </bannedDependencies></rules></configuration></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

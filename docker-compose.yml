@@ -1,0 +1,193 @@
+# Local topology (T020). Public hostnames need one /etc/hosts line for manual browsing; see quickstart.md.
+# Published ports: 8443 (Gateway), 8444 (Keycloak), 9000 (Authorization Server). Nothing else.
+name: uagp
+
+networks:
+  edge: {}
+  backend:
+    internal: true
+
+volumes:
+  as-data: {}
+  tomcat-data:
+  as-keys: {}
+  runner-m2: {}
+
+x-java-healthcheck: &tcp-health
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 20s
+
+services:
+  certs:
+    build:
+      context: .
+      dockerfile: infrastructure/certificates/Dockerfile
+    command: generate
+    environment:
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:?run scripts/setup.sh}
+    volumes:
+      - ./infrastructure/certificates/out:/out
+    restart: "no"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command:
+      - start
+      - --import-realm
+      - --http-enabled=false
+      - --https-port=8444
+      - --hostname=https://idp.uagp.test:8444
+      - --https-key-store-file=/certs/server.p12
+      - --https-key-store-type=PKCS12
+      - --health-enabled=false
+    environment:
+      KC_HTTPS_KEY_STORE_PASSWORD: ${KEYSTORE_PASSWORD:?run scripts/setup.sh}
+    volumes:
+      - ./infrastructure/identity-provider/out/uagp-realm.json:/opt/keycloak/data/import/uagp-realm.json:ro
+      - ./infrastructure/certificates/out/idp:/certs:ro
+    ports:
+      - "8444:8444"
+    networks:
+      edge:
+        aliases: [idp.uagp.test]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8444"]
+      <<: *tcp-health
+      start_period: 90s
+
+  authorization-server:
+    build:
+      context: .
+      dockerfile: authorization-server/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:?run scripts/setup.sh}
+      UAGP_CERTIFICATE_BINDING_ENABLED: ${UAGP_BINDING:-false}          # ISSUANCE: gateway and service-a tokens carry cnf (RFC 8705)
+      PLATFORM_SECURITY_CERTIFICATEBINDINGREQUIRED: ${UAGP_BINDING:-false}   # ENFORCEMENT at the identity API (the same starter validators the services use)
+      USER_ALICE_PASSWORD: ${USER_ALICE_PASSWORD:-}
+      USER_BOB_PASSWORD: ${USER_BOB_PASSWORD:-}
+      USER_VICTOR_PASSWORD: ${USER_VICTOR_PASSWORD:-}
+      USER_CAROL_PASSWORD: ${USER_CAROL_PASSWORD:-}
+      USER_DANA_PASSWORD: ${USER_DANA_PASSWORD:-}
+      AUTOMATION_CLIENT_SECRET: ${AUTOMATION_CLIENT_SECRET:-}
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-}
+      PAT_HASH_KEY: ${PAT_HASH_KEY:-}
+      KEYCLOAK_AS_CLIENT_SECRET: ${KEYCLOAK_AS_CLIENT_SECRET:-}
+    volumes:
+      - ./infrastructure/certificates/out/auth:/certs:ro
+      - as-data:/data
+      - as-keys:/keys
+    ports:
+      # Default 9000 matches the issuer URL. AS_HOST_PORT exists only to work around a host port conflict;
+      # browsing from the host then needs the conflict resolved, because the issuer URL contains :9000.
+      - "${AS_HOST_PORT:-9000}:9000"
+    networks:
+      edge:
+        aliases: [auth.uagp.test]
+      backend:
+        aliases: [auth.uagp.test, auth.uagp.internal]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      keycloak: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000"]
+      <<: *tcp-health
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:?run scripts/setup.sh}
+      UAGP_BFF_ENABLED: ${UAGP_BFF:-false}
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-}       # the confidential client's secret: server-side only
+      MANAGEMENT_PASSWORD: ${MANAGEMENT_PASSWORD:-}   # operations credential for /actuator/metrics and /actuator/prometheus
+      UAGP_TOKEN_CACHE_ENABLED: ${UAGP_CACHE:-false}
+    volumes:
+      - ./infrastructure/certificates/out/gateway:/certs:ro
+    ports:
+      - "8443:8443"
+    networks:
+      edge:
+        aliases: [app-a.uagp.test, app-b.uagp.test, bff.uagp.test]
+      backend: {}
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8443"]
+      <<: *tcp-health
+
+  tomcat:
+    build:
+      context: .
+      dockerfile: infrastructure/tomcat/Dockerfile
+    environment:
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:?run scripts/setup.sh}
+      UAGP_DATA_DIR: /data
+      UAGP_CERTS_DIR: /certs
+      PLATFORM_SECURITY_CERTIFICATEBINDINGREQUIRED: ${UAGP_BINDING:-false}   # ENFORCEMENT in both services: the token's cnf must match the presented certificate
+    volumes:
+      - ./infrastructure/certificates/out/tomcat:/certs:ro
+      - tomcat-data:/data
+    # No published port: the business port is reachable only on the backend network.
+    networks:
+      backend:
+        aliases: [tomcat.uagp.internal]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8443"]
+      <<: *tcp-health
+
+  # ---- test runners (profile "tests"): start with `docker compose --profile tests run --rm <name>`
+  tests-public:
+    profiles: [tests]
+    build: { context: ., dockerfile: integration-tests/Dockerfile }
+    environment: &runner-env
+      RUNNER_ROLE: public
+      UAGP_BINDING: ${UAGP_BINDING:-false}       # the modes the stack was started in, so mode-dependent assertions are strict
+      UAGP_BFF: ${UAGP_BFF:-false}
+      UAGP_CACHE: ${UAGP_CACHE:-false}
+      MANAGEMENT_PASSWORD: ${MANAGEMENT_PASSWORD:-}
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:-}
+      USER_ALICE_PASSWORD: ${USER_ALICE_PASSWORD:-}
+      USER_BOB_PASSWORD: ${USER_BOB_PASSWORD:-}
+      USER_VICTOR_PASSWORD: ${USER_VICTOR_PASSWORD:-}
+      USER_CAROL_PASSWORD: ${USER_CAROL_PASSWORD:-}
+      USER_DANA_PASSWORD: ${USER_DANA_PASSWORD:-}
+      AUTOMATION_CLIENT_SECRET: ${AUTOMATION_CLIENT_SECRET:-}
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-}
+      KEYCLOAK_AS_CLIENT_SECRET: ${KEYCLOAK_AS_CLIENT_SECRET:-}
+      KC_USER_ERIN_PASSWORD: ${KC_USER_ERIN_PASSWORD:-}
+      KC_USER_FRANK_PASSWORD: ${KC_USER_FRANK_PASSWORD:-}
+      KC_USER_ALICE_UPSTREAM_PASSWORD: ${KC_USER_ALICE_UPSTREAM_PASSWORD:-}
+      TRUSTSTORE: /certs/truststore-server-ca.p12
+    volumes: &runner-volumes
+      - .:/workspace
+      - runner-m2:/root/.m2
+      - ./infrastructure/certificates/out/tests:/certs:ro
+      - ./infrastructure/certificates/out/public:/ca:ro   # public CA certificates only (no keys), for wget-based checks
+    networks: [edge]
+
+  tests-private:
+    profiles: [tests]
+    build: { context: ., dockerfile: integration-tests/Dockerfile }
+    environment:
+      <<: *runner-env
+      RUNNER_ROLE: private
+    volumes: *runner-volumes
+    networks: [backend]
+
+  tests-cross:
+    profiles: [tests]
+    build: { context: ., dockerfile: integration-tests/Dockerfile }
+    environment:
+      <<: *runner-env
+      RUNNER_ROLE: cross
+    volumes: *runner-volumes
+    networks: [edge, backend]

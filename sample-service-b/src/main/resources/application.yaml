@@ -1,0 +1,47 @@
+# Service B (reports) WAR configuration. Own audience, own H2 file, own allowed callers. No secret is stored here.
+spring:
+  jmx:
+    enabled: false                          # two Spring applications share one JVM
+  application:
+    name: service-b
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  datasource:
+    url: jdbc:h2:file:${UAGP_DATA_DIR:./data}/service-b;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true      # a caller cannot smuggle ownerId or any other field into an input
+  ssl:
+    bundle:
+      jks:
+        keyserver:                           # trusts the SERVER CA only, hostname verification on; the connector's workload-CA trust is separate
+          truststore:
+            location: file:${UAGP_CERTS_DIR:/certs}/truststore-server-ca.p12
+            password: ${KEYSTORE_PASSWORD:}
+            type: PKCS12
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ""                          # no management endpoint over the business connector
+
+platform:
+  security:
+    role: service
+    ssl-bundle: keyserver
+    issuer-uri: https://auth.uagp.test:9000
+    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    audience: service-b
+    allowed-callers: [api-gateway, service-a]
+    own-scopes: [report:read, report:generate, report:admin, report:system]
+    workloads:
+      api-gateway: "CN=api-gateway,OU=workload,O=uagp"
+      service-a: "CN=service-a,OU=workload,O=uagp"
+
+logging:
+  pattern:
+    correlation: "[rid=%X{requestId:-}] "      # the request id appears in every log line of the request (FR-049)

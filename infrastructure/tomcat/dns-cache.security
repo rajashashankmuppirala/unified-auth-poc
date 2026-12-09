@@ -1,0 +1,3 @@
+# Applied with -Djava.security.properties: failed lookups are not cached and successful ones for 5 s, so a restarted Authorization Server is found again at once.
+networkaddress.cache.ttl=5
+networkaddress.cache.negative.ttl=0

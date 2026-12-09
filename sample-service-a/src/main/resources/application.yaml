@@ -1,0 +1,72 @@
+# Service A (projects) WAR configuration. Own audience, own H2 file, own allowed callers. No secret is stored here.
+spring:
+  jmx:
+    enabled: false                          # two Spring applications share one JVM
+  application:
+    name: service-a
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  datasource:
+    url: jdbc:h2:file:${UAGP_DATA_DIR:./data}/service-a;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true      # a caller cannot smuggle ownerId or any other field into an input
+  ssl:
+    bundle:
+      jks:
+        keyserver:                           # trusts the SERVER CA only, hostname verification on; the connector's workload-CA trust is separate
+          truststore:
+            location: file:${UAGP_CERTS_DIR:/certs}/truststore-server-ca.p12
+            password: ${KEYSTORE_PASSWORD:}
+            type: PKCS12
+        workload:                            # Service A's OWN identity for outbound calls (T138): client certificate service-a, trust in the server CA, hostname verification on
+          keystore:
+            location: file:${UAGP_CERTS_DIR:/certs}/client-service-a.p12
+            password: ${KEYSTORE_PASSWORD:}
+            type: PKCS12
+          truststore:
+            location: file:${UAGP_CERTS_DIR:/certs}/truststore-server-ca.p12
+            password: ${KEYSTORE_PASSWORD:}
+            type: PKCS12
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health,metrics              # spike 4: served on the mutual-TLS business connector only, behind the same token and certificate rules as every other path
+  endpoint:
+    metrics:
+      access: read-only
+    health:
+      access: read-only
+      show-details: never
+
+uagp:
+  delegation:
+    client-id: service-a
+    ssl-bundle: workload
+    token-uri: https://auth.uagp.internal:9443/oauth2/token
+    service-b-uri: https://tomcat.uagp.internal:8443/service-b
+    connect-timeout: 2s
+    read-timeout: 5s                          # FR-060: Authorization Server and service-to-service calls
+
+platform:
+  security:
+    role: service
+    ssl-bundle: keyserver
+    issuer-uri: https://auth.uagp.test:9000
+    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    audience: service-a
+    allowed-callers: [api-gateway]
+    own-scopes: [project:read, project:write, project:admin]
+    workloads:
+      api-gateway: "CN=api-gateway,OU=workload,O=uagp"
+
+logging:
+  pattern:
+    correlation: "[rid=%X{requestId:-}] "      # the request id appears in every log line of the request (FR-049)

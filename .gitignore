@@ -1,0 +1,51 @@
+# Build output
+target/
+*.class
+*.jar
+*.war
+# Secrets and generated material (SEC-007)
+.env
+.env.local
+infrastructure/certificates/out/
+infrastructure/identity-provider/out/
+*.p12
+*.pfx
+*.jks
+*.key
+*.pem
+!infrastructure/**/README.md
+# Local databases and runtime state
+*.mv.db
+*.trace.db
+data/
+# Node
+node_modules/
+sample-ui/dist/
+sample-ui/.angular/
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+*.log
+# Test output
+integration-tests/target/
+test-results/
+playwright-report/
+/specs/
+/docs/adr/
+/docs/architecture/traceability.md
+/docs/core-poc-report.md
+/docs/final-poc-report.md
+/docs/milestone-a-report.md
+/docs/milestone-b-report.md
+/docs/milestone-d-report.md
+/docs/milestone-e-report.md
+/docs/poc-simplifications.md
+/docs/production-hardening-backlog.md
+/docs/remediation-log.md
+/docs/test-evidence.md
+/docs/verification-report.header.md
+/docs/verification-report.md
+/.claude/
+/.specify/
+/.mvn/

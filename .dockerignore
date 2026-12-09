@@ -1,0 +1,22 @@
+# Docker build context for images built from the repository root (api-gateway pulls in sample-ui; the others copy only what they name).
+# Secrets and generated material never enter an image build context (SEC-007).
+.env
+.env.local
+.git
+infrastructure/certificates/out
+infrastructure/identity-provider/out
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.key
+**/*.pem
+# Rebuilt inside the image; the host copies are for another platform and only slow the build
+**/node_modules
+sample-ui/dist
+sample-ui/.angular
+# Not needed by any image
+specs
+docs
+.specify
+.claude
+**/*.md

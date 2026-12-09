@@ -1,0 +1,53 @@
+# Container profile. Secrets arrive as environment variables from .env (scripts/setup.sh); nothing secret is written here.
+server:
+  port: 9000
+  ssl:
+    bundle: public
+
+spring:
+  ssl:
+    bundle:
+      jks:
+        public:
+          keystore:
+            location: file:/certs/public.p12
+            password: ${KEYSTORE_PASSWORD}
+            type: PKCS12
+        server-ca:
+          truststore:
+            location: file:/certs/truststore-server-ca.p12
+            password: ${KEYSTORE_PASSWORD}
+            type: PKCS12
+  datasource:
+    url: jdbc:h2:file:/data/uagp-as;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+uagp:
+  listeners:
+    private-enabled: true
+    private-bind-host: auth.uagp.internal      # resolves to this container's address on the backend network only
+    private-keystore: /certs/private.p12
+    private-truststore: /certs/truststore-workload-ca.p12
+    password: ${KEYSTORE_PASSWORD}
+  keys:
+    file: /keys/signing.p12
+    password: ${KEYSTORE_PASSWORD}
+  federation:
+    providers:
+      keycloak:
+        name: Keycloak (upstream test provider)
+        issuer: https://idp.uagp.test:8444/realms/uagp
+        client-id: uagp-authorization-server
+        secret-property: KEYCLOAK_AS_CLIENT_SECRET
+        authorization-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/auth
+        token-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/token
+        jwk-set-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/certs
+        ssl-bundle: server-ca
+        end-session-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/logout

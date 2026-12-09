@@ -1,0 +1,233 @@
+spring:
+  application:
+    name: api-gateway
+management:
+  endpoints:
+    access:
+      default: none                 # every endpoint off unless listed below
+    web:
+      exposure:
+        include: health,metrics,prometheus     # FR-050: nothing else is ever exposed
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+    metrics:
+      access: read-only             # restricted by the management chain (operations credential)
+    prometheus:
+      access: read-only
+  metrics:
+    tags:
+      application: api-gateway      # no per-user, per-credential or per-token tag exists anywhere (ExchangeMetrics)
+
+server:
+  tomcat:
+    accesslog:
+      enabled: false          # if it is ever switched on, the pattern below keeps query strings (authorization codes) out of it
+      pattern: '%h %t "%m %U %H" %s %b'
+  servlet:
+    session:
+      timeout: 30m                  # idle limit of a BFF session (the absolute limit is uagp.bff.absolute-timeout)
+      cookie:
+        name: __Host-uagp-bff       # __Host-: Secure, Path=/, no Domain, so it cannot be set from another host or sibling
+        secure: true
+        http-only: true
+        same-site: lax
+        path: /                     # no session is ever created on the stateless /api chain or for static content
+
+platform:
+  security:
+    role: gateway
+
+# Gateway authentication of EXTERNAL tokens (own validators, not the internal starter's)
+uagp:
+  bff:                              # optional Backend-for-Frontend mode (Phase 7); off by default, switched by UAGP_BFF_ENABLED
+    enabled: false
+    host: bff.uagp.test
+    client-id: gateway-bff
+    client-secret: ${BFF_CLIENT_SECRET:}
+    authorization-uri: https://auth.uagp.test:9000/oauth2/authorize
+    token-uri: https://auth.uagp.test:9000/oauth2/token
+    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    revocation-uri: https://auth.uagp.test:9000/oauth2/revoke
+    end-session-uri: https://auth.uagp.test:9000/connect/logout
+    public-base: https://bff.uagp.test:8443
+    ssl-bundle: outbound
+  auth:
+    issuer-uri: https://auth.uagp.test:9000
+    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    ssl-bundle: outbound
+  exchange:
+    client-id: api-gateway
+    token-uri: https://auth.uagp.internal:9443/oauth2/token
+    introspection-uri: https://auth.uagp.internal:9443/oauth2/introspect
+    ssl-bundle: outbound
+  destinations:
+    service-a: https://tomcat.uagp.internal:8443/service-a
+    service-b: https://tomcat.uagp.internal:8443/service-b
+    identity-api: https://auth.uagp.internal:9443
+  routes:
+    - id: r01-projects
+      path: "/api/projects"
+      methods: [GET]
+      destination: service-a
+      audience: service-a
+      scopes: [project:read]
+      principal-types: [user, machine]
+      mechanisms: [jwt, pat]
+    - id: r02-projects-id
+      path: "/api/projects/{id}"
+      methods: [GET]
+      destination: service-a
+      audience: service-a
+      scopes: [project:read]
+      principal-types: [user, machine]
+      mechanisms: [jwt, pat]
+    - id: r03-projects
+      path: "/api/projects"
+      methods: [POST]
+      destination: service-a
+      audience: service-a
+      scopes: [project:write]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r04-projects-id
+      path: "/api/projects/{id}"
+      methods: [PUT]
+      destination: service-a
+      audience: service-a
+      scopes: [project:write]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r05-projects-id-reports
+      path: "/api/projects/{id}/reports"
+      methods: [GET]
+      destination: service-a
+      audience: service-a
+      scopes: [project:read, report:read]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r06-projects-id-generate-report
+      path: "/api/projects/{id}/generate-report"
+      methods: [POST]
+      destination: service-a
+      audience: service-a
+      scopes: [project:write, report:generate]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r07-admin-projects-id-archive
+      path: "/api/admin/projects/{id}/archive"
+      methods: [POST]
+      destination: service-a
+      audience: service-a
+      scopes: [project:admin]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r08-admin-projects-rebuild-reports
+      path: "/api/admin/projects/rebuild-reports"
+      methods: [POST]
+      destination: service-a
+      audience: service-a
+      scopes: [project:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r09-reports
+      path: "/api/reports"
+      methods: [GET]
+      destination: service-b
+      audience: service-b
+      scopes: [report:read]
+      principal-types: [user, machine]
+      mechanisms: [jwt, pat]
+    - id: r10-reports-id
+      path: "/api/reports/{id}"
+      methods: [GET]
+      destination: service-b
+      audience: service-b
+      scopes: [report:read]
+      principal-types: [user, machine]
+      mechanisms: [jwt, pat]
+    - id: r11-reports-generate
+      path: "/api/reports/generate"
+      methods: [POST]
+      destination: service-b
+      audience: service-b
+      scopes: [report:generate]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r12-admin-reports-id-purge
+      path: "/api/admin/reports/{id}/purge"
+      methods: [POST]
+      destination: service-b
+      audience: service-b
+      scopes: [report:admin]
+      principal-types: [user]
+      mechanisms: [jwt, pat]
+    - id: r13-pats
+      path: "/api/pats"
+      methods: [GET, POST]
+      destination: identity-api
+      audience: identity-api
+      scopes: [pat:manage]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r14-pats-id
+      path: "/api/pats/{id}"
+      methods: [DELETE]
+      destination: identity-api
+      audience: identity-api
+      scopes: [pat:manage]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r15-admin-pats
+      path: "/api/admin/pats"
+      methods: [GET]
+      destination: identity-api
+      audience: identity-api
+      scopes: [identity:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r16-admin-pats-id
+      path: "/api/admin/pats/{id}"
+      methods: [DELETE]
+      destination: identity-api
+      audience: identity-api
+      scopes: [identity:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r17-admin-users-id-enable
+      path: "/api/admin/users/{id}/enable"
+      methods: [POST]
+      destination: identity-api
+      audience: identity-api
+      scopes: [identity:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r18-admin-users-id-disable
+      path: "/api/admin/users/{id}/disable"
+      methods: [POST]
+      destination: identity-api
+      audience: identity-api
+      scopes: [identity:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r19-admin-users-id-roles
+      path: "/api/admin/users/{id}/roles"
+      methods: [PUT]
+      destination: identity-api
+      audience: identity-api
+      scopes: [identity:admin]
+      principal-types: [user]
+      mechanisms: [jwt]
+    - id: r20-demo-context
+      path: "/api/demo/context"
+      methods: [GET]
+      destination: service-a
+      audience: service-a
+      scopes: [project:read]
+      principal-types: [user, machine]
+      mechanisms: [jwt, pat]
+
+logging:
+  pattern:
+    correlation: "[rid=%X{requestId:-}] "      # the request id appears in every log line of the request (FR-049)

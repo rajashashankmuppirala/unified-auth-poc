@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.0</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.shashank.unifiedauth</groupId>
+  <artifactId>unified-auth-poc</artifactId>
+  <version>0.1.0</version>
+  <packaging>pom</packaging>
+  <name>Unified Authentication Gateway POC</name>
+
+  <properties>
+    <java.version>21</java.version>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Spring Cloud 2026.0.0 is built on Spring Boot 4.2.0 (ADR-0001). -->
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <rest-assured.version>6.3.0</rest-assured.version>
+    <!-- Must match the Playwright runner image tag (v1.65.0). -->
+    <playwright.version>1.65.0</playwright.version>
+    <enforcer.version>3.6.2</enforcer.version>
+    <!-- Same version Spring Security 7.2.0 declares for spring-security-oauth2-jose (not managed by the Boot BOM). -->
+    <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
+    <!-- Not managed by the Boot BOM: used only to wrap the persisted signing key in a PKCS#12 entry. -->
+    <bouncycastle.version>1.87</bouncycastle.version>
+  </properties>
+
+  <modules>
+    <module>internal-security-starter</module>
+    <module>authorization-server</module>
+    <module>api-gateway</module>
+    <module>sample-service-a</module>
+    <module>sample-service-b</module>
+  </modules>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.nimbusds</groupId>
+        <artifactId>nimbus-jose-jwt</artifactId>
+        <version>${nimbus-jose-jwt.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcpkix-jdk18on</artifactId>
+        <version>${bouncycastle.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.rest-assured</groupId>
+        <artifactId>rest-assured</artifactId>
+        <version>${rest-assured.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.microsoft.playwright</groupId>
+        <artifactId>playwright</artifactId>
+        <version>${playwright.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.shashank.unifiedauth</groupId>
+        <artifactId>internal-security-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>${enforcer.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>poc-rules</id>
+            <phase>validate</phase>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion><version>[21,)</version></requireJavaVersion>
+                <requireMavenVersion><version>[3.9.0,)</version></requireMavenVersion>
+                <!-- Constitution IX: servlet-based only. No reactive stack. -->
+                <bannedDependencies>
+                  <searchTransitive>true</searchTransitive>
+                  <excludes>
+                    <exclude>org.springframework:spring-webflux</exclude>
+                    <exclude>io.projectreactor.netty:*</exclude>
+                    <exclude>org.springframework.cloud:spring-cloud-gateway-server-webflux</exclude>
+                    <exclude>org.springframework.boot:spring-boot-starter-webflux</exclude>
+                  </excludes>
+                  <message>Reactive artifacts are forbidden (Constitution IX, ADR-0002).</message>
+                </bannedDependencies>
+                <!-- No snapshots here. Milestone/RC/alpha/beta versions are rejected by scripts/check-versions.sh (the enforcer cannot express version wildcards; see docs/adr/spikes). -->
+                <requireReleaseDeps>
+                  <message>No snapshot dependencies are allowed.</message>
+                  <onlyWhenRelease>false</onlyWhenRelease>
+                </requireReleaseDeps>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- Integration tests are excluded from the default build (T011). -->
+    <profile>
+      <id>e2e</id>
+      <modules>
+        <module>integration-tests</module>
+      </modules>
+    </profile>
+  </profiles>
+</project>

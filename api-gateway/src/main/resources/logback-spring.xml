@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring Boot's default logging, plus one change (T170): every printed message passes through the redacting converter, so no credential can reach a log line. -->
+<configuration>
+  <conversionRule conversionWord="m" converterClass="com.shashank.unifiedauth.security.logging.RedactingMessageConverter"/>
+  <conversionRule conversionWord="msg" converterClass="com.shashank.unifiedauth.security.logging.RedactingMessageConverter"/>
+  <conversionRule conversionWord="message" converterClass="com.shashank.unifiedauth.security.logging.RedactingMessageConverter"/>
+  <include resource="org/springframework/boot/logging/logback/base.xml"/>
+</configuration>

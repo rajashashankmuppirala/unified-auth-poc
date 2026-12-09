@@ -1,0 +1,38 @@
+# Deterministic local users (T029, data-model.md §Seed data). No password appears here: each entry names the
+# property or environment variable that holds it (generated into .env by scripts/setup.sh).
+users:
+  - id: usr_00000000-0000-0000-0000-000000000001
+    loginName: alice
+    displayName: Alice Example
+    email: alice@uagp.example
+    roles: [USER]
+    enabled: true
+    passwordProperty: USER_ALICE_PASSWORD
+  - id: usr_00000000-0000-0000-0000-000000000002
+    loginName: bob
+    displayName: Bob Example
+    email: bob@uagp.example
+    roles: [USER]
+    enabled: true
+    passwordProperty: USER_BOB_PASSWORD
+  - id: usr_00000000-0000-0000-0000-000000000003
+    loginName: victor
+    displayName: Victor Viewer
+    email: victor@uagp.example
+    roles: [VIEWER]
+    enabled: true
+    passwordProperty: USER_VICTOR_PASSWORD
+  - id: usr_00000000-0000-0000-0000-000000000004
+    loginName: carol
+    displayName: Carol Administrator
+    email: carol@uagp.example
+    roles: [ADMIN]
+    enabled: true
+    passwordProperty: USER_CAROL_PASSWORD
+  - id: usr_00000000-0000-0000-0000-000000000005
+    loginName: dana
+    displayName: Dana Disabled
+    email: dana@uagp.example
+    roles: [USER]
+    enabled: false
+    passwordProperty: USER_DANA_PASSWORD
