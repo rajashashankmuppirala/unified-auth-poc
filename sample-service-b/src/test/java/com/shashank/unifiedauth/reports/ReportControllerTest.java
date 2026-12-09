@@ -94,9 +94,12 @@ class ReportControllerTest {
     @Test
     void aServiceATokenForADelegatedCallRecordsTheActor() throws Exception {
         String delegated = TestSupport.sign(TestSupport.claims("service-b", ALICE, false, GEN, List.of("USER")).claim("client_id", "service-a").claim("act", java.util.Map.of("sub", "service-a")).build());
-        MvcResult r = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"delegated\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated)).andReturn();
+        MvcResult r = mvc.perform(post("/api/internal/delegation/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"delegated\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated)).andReturn();
         assertThat(r.getResponse().getStatus()).isEqualTo(201);
         assertThat(body(r)).contains("\"createdByActor\":\"service-a\"");
-        MvcResult wrongPresenter = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated)).andReturn();
+        assertThat(call(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"public\"}"), delegated).getResponse().getStatus()).isEqualTo(403);
+        assertThat(call(get("/api/internal/delegation/reports"), TestSupport.user(ALICE, GEN, "USER"))
+                .getResponse().getStatus()).isEqualTo(403);
     }
 }

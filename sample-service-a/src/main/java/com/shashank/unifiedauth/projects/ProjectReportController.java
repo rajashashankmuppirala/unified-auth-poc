@@ -42,7 +42,7 @@ public class ProjectReportController {
         visibleProject(p, id);
         requireDelegable(p, "report:read");
         String token = delegation.delegatedToken("report:read");
-        return delegation.callServiceB(token, HttpMethod.GET, "/api/reports?projectId=" + id, null, new ParameterizedTypeReference<List<Map<String, Object>>>() { });
+        return delegation.callServiceB(token, HttpMethod.GET, "/api/internal/delegation/reports?projectId=" + id, null, new ParameterizedTypeReference<List<Map<String, Object>>>() { });
     }
 
     @PostMapping("/generate-report")
@@ -52,7 +52,7 @@ public class ProjectReportController {
         Project project = visibleProject(p, id);
         requireDelegable(p, "report:generate");
         String token = delegation.delegatedToken("report:generate");
-        Map<String, Object> created = delegation.callServiceB(token, HttpMethod.POST, "/api/reports/generate",
+        Map<String, Object> created = delegation.callServiceB(token, HttpMethod.POST, "/api/internal/delegation/reports/generate",
                 Map.of("projectId", project.id(), "title", "Report for " + project.name()), new ParameterizedTypeReference<Map<String, Object>>() { });
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

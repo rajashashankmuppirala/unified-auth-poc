@@ -35,14 +35,25 @@ class ServiceCrossAudienceIT {
         refused(service("GET", "/service-b/api/reports", received, null));
         refused(service("POST", "/service-b/api/reports/generate", received, "{\"title\":\"never exchanged\"}"));
         String exchanged = delegatedToken(received, "report:read");
-        assertThat(service("GET", "/service-b/api/reports", exchanged, null).statusCode()).as("only after the exchange").isEqualTo(200);
+        assertThat(service("GET", "/service-b/api/internal/delegation/reports", exchanged, null).statusCode()).as("only after the exchange").isEqualTo(200);
     }
 
     @Test
-    void aDelegatedTokenIsOnlyGoodForServiceBAudience() throws Exception {
+    void callerClaimsAreRestrictedToTheRoutesThatNeedThem() throws Exception {
         String alice = Gateway.userToken("alice", "USER_ALICE_PASSWORD", USER_SCOPES);
-        String delegated = delegatedToken(internalForA(alice), "report:read");
-        assertThat(service("GET", "/service-b/api/reports", delegated, null).statusCode()).isEqualTo(200);
+        String delegated = delegatedToken(internalForA(alice), "report:read report:generate");
+        String gateway = Exchange.internalToken(alice, "service-b", "report:read report:generate");
+        String publicPath = "/service-b/api/reports";
+        String delegatedPath = "/service-b/api/internal/delegation/reports";
+        String report = "{\"title\":\"route allowlist check\"}";
+
+        assertThat(service("GET", publicPath, gateway, null).statusCode()).isEqualTo(200);
+        assertThat(service("GET", delegatedPath, delegated, null).statusCode()).isEqualTo(200);
+        assertThat(service("GET", publicPath, delegated, null).statusCode()).isEqualTo(403);
+        assertThat(service("POST", publicPath + "/generate", delegated, report).statusCode()).isEqualTo(403);
+        assertThat(service("GET", delegatedPath, gateway, null).statusCode()).isEqualTo(403);
+        assertThat(service("HEAD", delegatedPath, gateway, null).statusCode()).isEqualTo(403);
+        assertThat(service("POST", delegatedPath + "/generate", gateway, report).statusCode()).isEqualTo(403);
         refused(service("GET", "/service-a/api/projects", delegated, null));
     }
 }

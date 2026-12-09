@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Reports API (T068, contracts/reports-api.yaml). The owner is the token subject; a project id is stored by value and never trusted. */
 @RestController
-@RequestMapping("/api/reports")
+@RequestMapping("/api")
 public class ReportController {
 
     public record GenerateInput(String projectId, String title) { }
@@ -25,7 +25,7 @@ public class ReportController {
 
     public ReportController(ReportRepository repo, ReportAccessPolicy policy) { this.repo = repo; this.policy = policy; }
 
-    @GetMapping
+    @GetMapping({"/reports", "/internal/delegation/reports"})
     @PreAuthorize("hasAuthority('SCOPE_report:read')")
     public List<Report> list(@org.springframework.web.bind.annotation.RequestParam(name = "projectId", required = false) String projectId) {
         PlatformPrincipal p = CurrentPrincipal.require();
@@ -33,14 +33,14 @@ public class ReportController {
         return projectId == null ? all : all.stream().filter(r -> projectId.equals(r.projectId())).toList();
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/reports/{id}")
     @PreAuthorize("hasAuthority('SCOPE_report:read')")
     public Report get(@PathVariable String id) {
         PlatformPrincipal p = CurrentPrincipal.require();
         return repo.findById(id).filter(r -> policy.visible(p, r)).orElseThrow(() -> new ProblemException(HttpStatus.NOT_FOUND, "No such report."));
     }
 
-    @PostMapping("/generate")
+    @PostMapping({"/reports/generate", "/internal/delegation/reports/generate"})
     @PreAuthorize("hasAuthority('SCOPE_report:generate')")
     public ResponseEntity<Report> generate(@RequestBody GenerateInput in) {
         PlatformPrincipal p = CurrentPrincipal.require();

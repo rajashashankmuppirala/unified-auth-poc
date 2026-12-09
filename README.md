@@ -43,6 +43,17 @@ The Compose project is `uagp-http`. It uses separate containers, networks, datab
 | Copied internal token | Can be reused by a caller that can reach the service until expiry | The service also checks the presenting workload certificate. Optional certificate binding ties the token to an exact certificate |
 | Maintenance | Rotate secrets and JWT signing keys as needed | Also manage certificate issuance, trust distribution, renewal, and reload |
 
+### Downstream route allowlist
+
+| Downstream route | Required signed `client_id` | Additional checks |
+|---|---|---|
+| Service A routes and Service B's normal report and admin routes | `api-gateway` | Route scopes, roles, and resource policy |
+| Service B `GET /api/internal/delegation/reports` | `service-a` | Delegated `report:read` scope and report visibility |
+| Service B `POST /api/internal/delegation/reports/generate` | `service-a` | Delegated `report:generate` scope and a user principal |
+| Service B `POST /api/internal/reports/rebuild` | `service-a` | `report:system` and the Service A machine principal |
+
+Service B defaults every other path to the Gateway. The internal paths have no Gateway route. Service A exchanges its incoming JWT for a fresh Service B token before calling the dedicated delegation paths. A valid Service A token carrying the right scope still gets `403` on the normal routes, and a Gateway token gets `403` on the internal paths.
+
 The audience identifies **which service should accept the token**. The issuer identifies **who signed it**. The signed client and actor claims describe the caller at issuance. This branch has no independent proof of which workload is presenting that bearer token on the HTTP connection.
 
 ## Production trade-off

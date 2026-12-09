@@ -31,7 +31,7 @@ class JwksRetrievalTest {
         try {
             var props = new PlatformSecurityProperties(PlatformSecurityProperties.Role.SERVICE, TestKeys.ISSUER,
                     "http://127.0.0.1:" + server.getAddress().getPort() + "/jwks", "service-a",
-                    List.of("api-gateway"), Duration.ofSeconds(30), List.of("project:read"));
+                    List.of("api-gateway"), Duration.ofSeconds(30), List.of("project:read"), null, null);
             var decoder = new PlatformSecurityConfig().platformJwtDecoder(props, new RestTemplateBuilder());
             assertThat(decoder.decode(trusted.sign(trusted.good().build())).getAudience()).containsExactly("service-a");
             assertThatThrownBy(() -> decoder.decode(untrusted.sign(untrusted.good().build()))).isInstanceOf(JwtException.class);

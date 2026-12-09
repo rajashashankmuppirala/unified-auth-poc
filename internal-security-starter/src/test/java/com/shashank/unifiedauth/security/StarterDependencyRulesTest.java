@@ -39,7 +39,7 @@ class StarterDependencyRulesTest {
             assertThat(disabling.matcher(c.getName()).find()).as("property %s must not read like a switch", c.getName()).isFalse();
         }
         assertThat(PlatformSecurityProperties.class.getRecordComponents()).extracting(RecordComponent::getName).containsExactlyInAnyOrder("role", "issuerUri", "jwkSetUri",
-                "audience", "allowedCallers", "clockSkew", "ownScopes");
+                "audience", "allowedCallers", "clockSkew", "ownScopes", "defaultCaller", "callerRoutes");
     }
 
     @Test
@@ -55,6 +55,6 @@ class StarterDependencyRulesTest {
     @Test
     void theRoleHasNoDefault() throws Exception {
         assertThat(Files.readString(Path.of("src/main/java/com/shashank/unifiedauth/security/PlatformSecurityProperties.java"))).doesNotContain("@DefaultValue(\"service\")");
-        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> new PlatformSecurityProperties(null, null, null, null, null, null, null))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> new PlatformSecurityProperties(null, null, null, null, null, null, null, null, null))).isInstanceOf(IllegalArgumentException.class);
     }
 }

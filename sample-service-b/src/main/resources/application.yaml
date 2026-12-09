@@ -29,6 +29,11 @@ platform:
     jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
     audience: service-b
     allowed-callers: [api-gateway, service-a]
+    default-caller: api-gateway
+    caller-routes:
+      - {path: /api/internal/delegation/reports, caller: service-a}
+      - {path: /api/internal/delegation/reports/generate, caller: service-a}
+      - {path: /api/internal/reports/rebuild, caller: service-a}
     own-scopes: [report:read, report:generate, report:admin, report:system]
 
 logging:

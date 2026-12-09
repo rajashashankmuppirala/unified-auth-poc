@@ -10,6 +10,15 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 /** Checks consistency of the caller and actor claims on an already-validated internal bearer token. */
 public class CallerAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {
 
+    public AuthorizationManager<RequestAuthorizationContext> forCaller(String clientId) {
+        return (authentication, context) -> {
+            Authentication candidate = authentication.get();
+            return new AuthorizationDecision(candidate instanceof PlatformAuthenticationToken token
+                    && clientId.equals(token.platformPrincipal().clientId())
+                    && authorize(() -> token, context).isGranted());
+        };
+    }
+
     @Override
     public AuthorizationResult authorize(Supplier<? extends Authentication> authentication, RequestAuthorizationContext context) {
         if (!(authentication.get() instanceof PlatformAuthenticationToken token) || !token.isAuthenticated()) {

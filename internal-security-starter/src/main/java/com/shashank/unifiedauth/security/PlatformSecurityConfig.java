@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /**
  * The validation machinery (T060, T062). The decoder and validators exist for roles {@code service} and {@code authorization-server}; the chain is
@@ -73,7 +74,13 @@ public class PlatformSecurityConfig {
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(c -> c.disable())                                   // bearer-only, no cookies, no session: nothing for CSRF to protect
             .requestCache(rc -> rc.disable())
-            .authorizeHttpRequests(a -> a.anyRequest().access(caller))
+            .authorizeHttpRequests(a -> {
+                var paths = PathPatternRequestMatcher.withDefaults();
+                for (var route : props.callerRoutes()) {
+                    a.requestMatchers(paths.matcher(route.path())).access(caller.forCaller(route.caller()));
+                }
+                a.anyRequest().access(props.defaultCaller() == null ? caller : caller.forCaller(props.defaultCaller()));
+            })
             .oauth2ResourceServer(rs -> rs.jwt(j -> j.jwtAuthenticationConverter(converter)).authenticationEntryPoint(ProblemResponses.ENTRY_POINT).accessDeniedHandler(ProblemResponses.DENIED))
             .exceptionHandling(e -> e.authenticationEntryPoint(ProblemResponses.ENTRY_POINT).accessDeniedHandler(ProblemResponses.DENIED))
             .headers(h -> h.cacheControl(c -> { }));
