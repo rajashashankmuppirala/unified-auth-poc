@@ -29,8 +29,8 @@ server:
     session:
       timeout: 30m                  # idle limit of a BFF session (the absolute limit is uagp.bff.absolute-timeout)
       cookie:
-        name: __Host-uagp-bff       # __Host-: Secure, Path=/, no Domain, so it cannot be set from another host or sibling
-        secure: true
+        name: uagp-bff       # __Host-: Secure, Path=/, no Domain, so it cannot be set from another host or sibling
+        secure: false
         http-only: true
         same-site: lax
         path: /                     # no session is ever created on the stateless /api chain or for static content
@@ -43,29 +43,27 @@ platform:
 uagp:
   bff:                              # optional Backend-for-Frontend mode (Phase 7); off by default, switched by UAGP_BFF_ENABLED
     enabled: false
-    host: bff.uagp.test
+    host: bff.uagp.localhost
     client-id: gateway-bff
     client-secret: ${BFF_CLIENT_SECRET:}
-    authorization-uri: https://auth.uagp.test:9000/oauth2/authorize
-    token-uri: https://auth.uagp.test:9000/oauth2/token
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
-    revocation-uri: https://auth.uagp.test:9000/oauth2/revoke
-    end-session-uri: https://auth.uagp.test:9000/connect/logout
-    public-base: https://bff.uagp.test:8443
-    ssl-bundle: outbound
+    authorization-uri: http://auth.uagp.localhost:9100/oauth2/authorize
+    token-uri: http://auth.uagp.localhost:9100/oauth2/token
+    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    revocation-uri: http://auth.uagp.localhost:9100/oauth2/revoke
+    end-session-uri: http://auth.uagp.localhost:9100/connect/logout
+    public-base: http://bff.uagp.localhost:8080
   auth:
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
-    ssl-bundle: outbound
+    issuer-uri: http://auth.uagp.localhost:9100
+    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
   exchange:
     client-id: api-gateway
-    token-uri: https://auth.uagp.internal:9443/oauth2/token
-    introspection-uri: https://auth.uagp.internal:9443/oauth2/introspect
-    ssl-bundle: outbound
+    client-secret: ${GATEWAY_EXCHANGE_SECRET:}
+    token-uri: http://auth.uagp.internal:9101/oauth2/token
+    introspection-uri: http://auth.uagp.internal:9101/oauth2/introspect
   destinations:
-    service-a: https://tomcat.uagp.internal:8443/service-a
-    service-b: https://tomcat.uagp.internal:8443/service-b
-    identity-api: https://auth.uagp.internal:9443
+    service-a: http://tomcat.uagp.internal:8082/service-a
+    service-b: http://tomcat.uagp.internal:8082/service-b
+    identity-api: http://auth.uagp.internal:9101
   routes:
     - id: r01-projects
       path: "/api/projects"

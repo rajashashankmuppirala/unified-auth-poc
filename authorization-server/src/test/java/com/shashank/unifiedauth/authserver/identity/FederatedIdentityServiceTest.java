@@ -25,7 +25,7 @@ class FederatedIdentityServiceTest {
         db = RepositoryTestSupport.newDatabase();
         var jdbc = RepositoryTestSupport.client(db); var tm = new DataSourceTransactionManager(db);
         users = new UserRepository(jdbc, tm);
-        UagpProperties props = new UagpProperties(null, Map.of(), null, null, null, UagpProperties.Federation.trusting(List.of(KC, "https://second.example/realms/x")), null);
+        UagpProperties props = new UagpProperties(null, Map.of(), null, null, UagpProperties.Federation.trusting(List.of(KC, "https://second.example/realms/x")), null);
         service = new FederatedIdentityService(users, new FederatedIdentityRepository(jdbc), props, tm);
     }
 

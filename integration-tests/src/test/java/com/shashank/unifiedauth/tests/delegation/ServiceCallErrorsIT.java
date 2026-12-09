@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * T142 (FR-065, FR-060, AC-081). Service A is called DIRECTLY (as the Gateway, with its certificate) so that the Gateway's own use of the Authorization
+ * T142 (FR-065, FR-060, AC-081). Service A is called DIRECTLY (with an internal token issued to the Gateway) so that the Gateway's own use of the Authorization
  * Server cannot mask what Service A does. The host script scripts/test-service-errors.sh stops and pauses the Authorization Server between the tagged groups;
  * these tests only observe. Cases that need Service B to fail or stall cannot be produced here (both services share one Tomcat JVM, so stopping one stops
  * both); those two mappings (502, 504) are proven against a stub in DelegationClientTest and DelegationErrorHandlerTest.
@@ -30,7 +30,7 @@ class ServiceCallErrorsIT {
     private static void assertProblem(HttpResponse<String> r, int status) {
         assertThat(r.statusCode()).as(r.body()).isEqualTo(status);
         assertThat(r.headers().firstValue("content-type").orElse("")).contains("problem+json");
-        assertThat(r.body()).as("no upstream detail").doesNotContain("uagp").doesNotContain("internal").doesNotContain("Connection refused").doesNotContain("9443").doesNotContain("eyJ").doesNotContain("Exception");
+        assertThat(r.body()).as("no upstream detail").doesNotContain("uagp").doesNotContain("internal").doesNotContain("Connection refused").doesNotContain("9101").doesNotContain("eyJ").doesNotContain("Exception");
     }
 
     private static Properties state() throws Exception {
@@ -52,7 +52,7 @@ class ServiceCallErrorsIT {
     }
 
     private HttpResponse<String> generate(String project, String internal) throws Exception {
-        return service("api-gateway.p12", "POST", "/service-a/api/projects/" + project + "/generate-report", internal, "{}");
+        return service("POST", "/service-a/api/projects/" + project + "/generate-report", internal, "{}");
     }
 
     @Test @Tag("cross")
@@ -69,7 +69,7 @@ class ServiceCallErrorsIT {
     void aTargetThatRefusesWithAClientErrorIsPassedThroughAndAHiddenProjectIsA404() throws Exception {
         String alice = Gateway.userToken("alice", "USER_ALICE_PASSWORD", USER_SCOPES);
         String internal = internalForA(alice);
-        assertProblem(service("api-gateway.p12", "POST", "/service-a/api/projects/prj-does-not-exist/generate-report", internal, "{}"), 404);
+        assertProblem(service("POST", "/service-a/api/projects/prj-does-not-exist/generate-report", internal, "{}"), 404);
         String bobPrivate = (String) GW.post("/api/projects", Gateway.userToken("bob", "USER_BOB_PASSWORD", USER_SCOPES), "{\"name\":\"bob-hidden-" + System.nanoTime() + "\",\"visibility\":\"PRIVATE\"}").json().get("id");
         assertProblem(generate(bobPrivate, internal), 404);
     }

@@ -3,9 +3,8 @@ uagp:
   pat:
     hash-key: test-only-pat-hash-key-0123456789abcdef0123
   keys:
-    file: target/test-keys/${random.uuid}/signing.p12
-    password: test-only-signing-key-password
-  # in tests gateway-bff plays the authorized introspecting client, since mutual TLS (api-gateway) belongs to the private listener
+    file: target/test-keys/${random.uuid}/signing.jwk
+  # Authorization-flow tests exercise a separate introspection client.
   introspection:
     allowed-clients: [gateway-bff]
 USER_ALICE_PASSWORD: test-only-alice-pw
@@ -16,3 +15,5 @@ USER_DANA_PASSWORD: test-only-dana-pw
 AUTOMATION_CLIENT_SECRET: test-only-automation-secret
 BFF_CLIENT_SECRET: test-only-bff-secret
 KEYCLOAK_AS_CLIENT_SECRET: test-only-keycloak-secret
+GATEWAY_EXCHANGE_SECRET: test-only-gateway-secret
+SERVICE_A_CLIENT_SECRET: test-only-service-a-secret

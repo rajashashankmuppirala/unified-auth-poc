@@ -13,13 +13,13 @@ PATTERNS=(
   'PEM block|-----BEGIN [A-Z ]+-----'
   'authorization code in a query|[?&]code=[A-Za-z0-9_-]{20,}'
   'id_token_hint in a query|[?&]id_token_hint='
-  'session cookie value|(__Host-uagp-(bff|as)|JSESSIONID|SESSION)=[A-Za-z0-9_-]{16,}'
+  'session cookie value|(uagp-(bff|as)|JSESSIONID|SESSION)=[A-Za-z0-9_-]{16,}'
 )
 count_matches() { grep -cE -- "$2" <<<"$1" || true; }
 
 if [ "${1:-}" = "--self-test" ]; then
   jwt="ey""JhbGciOiJSUzI1NiJ9.ey""JzdWIiOiJ4In0.c2lnbmF0dXJl"; pat="pa""t_0123456789abcdef_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-  planted=("token $jwt" "value $pat" "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123" "-----""BEGIN PRIVATE KEY-----" "GET /cb?code=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123&state=x" "GET /bye?id_token_hint=abc" "Set-Cookie: __Host-uagp-bff=ABCDEFGHIJKLMNOPQRSTUV")
+  planted=("token $jwt" "value $pat" "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123" "-----""BEGIN PRIVATE KEY-----" "GET /cb?code=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123&state=x" "GET /bye?id_token_hint=abc" "Set-Cookie: uagp-bff=ABCDEFGHIJKLMNOPQRSTUV")
   clean="event=authentication outcome=success service=api-gateway principal=usr_1 detail=mechanism=pat; GET /api/projects -> 200; code review done"
   ok=0
   for i in "${!PATTERNS[@]}"; do
@@ -43,7 +43,7 @@ for s in $services; do
     n=$(count_matches "$logs" "$re")
     if [ "${n:-0}" -gt 0 ]; then echo "LEAK  $s: $n line(s) match '$kind'"; fail=1; fi
   done
-  for key in KEYSTORE_PASSWORD BFF_CLIENT_SECRET AUTOMATION_CLIENT_SECRET KEYCLOAK_AS_CLIENT_SECRET PAT_HASH_KEY MANAGEMENT_PASSWORD USER_ALICE_PASSWORD USER_BOB_PASSWORD USER_VICTOR_PASSWORD USER_CAROL_PASSWORD USER_DANA_PASSWORD; do
+  for key in GATEWAY_EXCHANGE_SECRET SERVICE_A_CLIENT_SECRET BFF_CLIENT_SECRET AUTOMATION_CLIENT_SECRET KEYCLOAK_AS_CLIENT_SECRET PAT_HASH_KEY MANAGEMENT_PASSWORD USER_ALICE_PASSWORD USER_BOB_PASSWORD USER_VICTOR_PASSWORD USER_CAROL_PASSWORD USER_DANA_PASSWORD; do
     val=${!key:-}; [ -n "$val" ] || continue
     n=$(grep -cF -- "$val" <<<"$logs" || true)
     if [ "${n:-0}" -gt 0 ]; then echo "LEAK  $s: the value of $key appears in $n log line(s)"; fail=1; fi

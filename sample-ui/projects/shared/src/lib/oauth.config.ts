@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 import { AuthConfig } from 'angular-oauth2-oidc';
 
 /** The Authorization Server's canonical issuer (the only third-party origin the apps talk to). */
-export const AUTHORITY = 'https://auth.uagp.test:9000';
+export const AUTHORITY = 'http://auth.uagp.localhost:9100';
 
 export interface SpaSettings {
   /** registered public client, such as spa-app-a */
@@ -34,7 +34,7 @@ export function createAuthConfig(settings: SpaSettings, origin: string = window.
     showDebugInformation: false,
     strictDiscoveryDocumentValidation: true,
     skipIssuerCheck: false,
-    requireHttps: true,
+    requireHttps: false,
     preserveRequestedRoute: true,
     clearHashAfterLogin: false,
     // the public-client revocation endpoint accepts client_id alone (RFC 7009 section 2.1)

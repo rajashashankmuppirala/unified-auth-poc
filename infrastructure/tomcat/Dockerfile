@@ -10,5 +10,5 @@ COPY --chmod=0755 infrastructure/tomcat/setenv.sh /usr/local/tomcat/bin/setenv.s
 COPY sample-service-a/target/service-a.war sample-service-b/target/service-b.war /usr/local/tomcat/webapps/
 RUN mkdir -p /opt/uagp/config /data && chown -R tomcat:tomcat /usr/local/tomcat /opt/uagp /data
 USER tomcat
-EXPOSE 8443
+EXPOSE 8082
 CMD ["catalina.sh", "run"]

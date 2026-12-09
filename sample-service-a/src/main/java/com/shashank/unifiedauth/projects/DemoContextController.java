@@ -29,7 +29,6 @@ public class DemoContextController {
         m.put("scopes", List.copyOf(new java.util.TreeSet<>(p.scopes())));
         m.put("audience", p.audience());
         m.put("actor", p.actor());
-        m.put("certificateBound", p.certificateBound());
         return m;
     }
 }

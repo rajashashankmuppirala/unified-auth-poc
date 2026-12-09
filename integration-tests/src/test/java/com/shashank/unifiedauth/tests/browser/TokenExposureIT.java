@@ -76,7 +76,7 @@ class TokenExposureIT {
             // 5. no client secret anywhere in what was served: no secret value from this environment, and the application's own client configuration has none.
             //    (The OAuth library's code mentions the word "client_secret" because it can serve confidential clients; what matters is that none is configured here.)
             List<String> secrets = new ArrayList<>();
-            for (String name : List.of("BFF_CLIENT_SECRET", "AUTOMATION_CLIENT_SECRET", "KEYCLOAK_AS_CLIENT_SECRET", "KEYSTORE_PASSWORD")) secrets.add(env(name));
+            for (String name : List.of("BFF_CLIENT_SECRET", "AUTOMATION_CLIENT_SECRET", "KEYCLOAK_AS_CLIENT_SECRET", "GATEWAY_EXCHANGE_SECRET", "SERVICE_A_CLIENT_SECRET")) secrets.add(env(name));
             boolean sawConfiguration = false;
             for (String asset : trace.responses.stream().map(Response::url).filter(u -> u.startsWith(Pages.APP_A) && u.endsWith(".js")).distinct().toList()) {
                 String js = String.valueOf(page.evaluate("u => fetch(u).then(r => r.text())", asset));

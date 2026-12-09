@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.nimbusds.jose.util.JSONObjectUtils;
 import com.shashank.unifiedauth.tests.support.Gateway;
 import com.shashank.unifiedauth.tests.support.OAuthTestClient;
-import com.shashank.unifiedauth.tests.support.Tls;
+import com.shashank.unifiedauth.tests.support.HttpClients;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,12 +27,12 @@ import org.junit.jupiter.api.Test;
 @Tag("public")
 class BffSessionIT {
 
-    static final String BFF = "https://bff.uagp.test:8443";
+    static final String BFF = "http://bff.uagp.localhost:8080";
     static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*");
 
     /** a "browser": one cookie jar, no automatic redirects, a record of everything it received */
     static final class Browser {
-        final HttpClient http = Tls.client();
+        final HttpClient http = HttpClients.client();
         final List<String> received = new ArrayList<>();
         final List<String> setCookies = new ArrayList<>();
 
@@ -56,7 +56,7 @@ class BffSessionIT {
         String signIn(String user, String password, String idp) throws Exception {
             var oauth = new OAuthTestClient(http);
             String loc = get(BFF + "/oauth2/authorization/uagp").headers().firstValue("location").orElseThrow();
-            assertThat(loc).startsWith("https://auth.uagp.test:9000/oauth2/authorize?");
+            assertThat(loc).startsWith("http://auth.uagp.localhost:9100/oauth2/authorize?");
             var authorize = get(loc);                                                  // not signed in: to the sign-in form
             assertThat(authorize.headers().firstValue("location").orElse("")).as("status " + authorize.statusCode() + " " + authorize.body().replaceAll("\\s+", " ").substring(0, Math.min(300, authorize.body().length()))).contains("/login");
             var login = oauth.login(user, password);
@@ -90,8 +90,8 @@ class BffSessionIT {
     void serverSideLoginGivesOnlyAHardenedSessionCookieAndNoTokenAnywhere() throws Exception {
         Browser b = new Browser();
         String cookies = b.signIn("alice", env("USER_ALICE_PASSWORD"), null);
-        assertThat(cookies).contains("__Host-uagp-bff=").contains("Secure").contains("HttpOnly").containsIgnoringCase("SameSite=Lax").contains("Path=/");
-        assertThat(cookies).as("the __Host- prefix forbids a Domain attribute").doesNotContainIgnoringCase("Domain=");
+        assertThat(cookies).contains("uagp-bff=").contains("HttpOnly").containsIgnoringCase("SameSite=Lax").contains("Path=/");
+        assertThat(cookies).as("the session cookie is host-only").doesNotContainIgnoringCase("Domain=");
 
         var status = b.get(BFF + "/bff/session");
         Map<String, Object> json = JSONObjectUtils.parse(status.body());
@@ -104,7 +104,7 @@ class BffSessionIT {
         assertThat(b.get(BFF + "/ui-api/reports").statusCode()).isEqualTo(200);
         assertThat(String.join("\n", b.received)).as("no JWT in anything the browser received (bodies and headers of the whole login and API use)").doesNotContain("access_token").doesNotContain("refresh_token")
                 .satisfies(all -> assertThat(JWT.matcher(all).find()).isFalse());
-        assertThat(b.cookie("__Host-uagp-bff")).isNotBlank();
+        assertThat(b.cookie("uagp-bff")).isNotBlank();
     }
 
     @Test
@@ -123,14 +123,14 @@ class BffSessionIT {
     @Test
     void theCookieNeverAuthorizesTheStatelessApiAndTheStatelessApiNeverReadsCookies() throws Exception {
         Browser b = signedIn("alice", "USER_ALICE_PASSWORD");
-        String session = b.cookie("__Host-uagp-bff");
+        String session = b.cookie("uagp-bff");
         for (String host : new String[] {BFF, Gateway.BASE}) {
-            var r = b.get(host + "/api/projects", "Cookie", "__Host-uagp-bff=" + session);
+            var r = b.get(host + "/api/projects", "Cookie", "uagp-bff=" + session);
             assertThat(r.statusCode()).as("cookie only at " + host + "/api").isEqualTo(401);
             assertThat(r.headers().firstValue("location")).isEmpty();
         }
         String bearer = Gateway.userToken("alice", "USER_ALICE_PASSWORD", "openid project:read");
-        var ok = new Browser().get(Gateway.BASE + "/api/projects", "Authorization", "Bearer " + bearer, "Cookie", "__Host-uagp-bff=garbage; other=1");
+        var ok = new Browser().get(Gateway.BASE + "/api/projects", "Authorization", "Bearer " + bearer, "Cookie", "uagp-bff=garbage; other=1");
         assertThat(ok.statusCode()).as("a bearer request ignores any cookie").isEqualTo(200);
         assertThat(ok.headers().allValues("set-cookie")).as("and starts no session").isEmpty();
         var sessionWithBearer = new Browser().get(BFF + "/ui-api/projects", "Authorization", "Bearer " + bearer);
@@ -171,7 +171,7 @@ class BffSessionIT {
         var pat = b.send("POST", BFF + "/ui-api/pats", "{\"name\":\"bff-" + System.nanoTime() + "\",\"scopes\":[\"project:read\"]}", "Content-Type", "application/json", "X-XSRF-TOKEN", token);
         assertThat(pat.statusCode()).as(pat.body()).isEqualTo(201);
         String patValue = (String) JSONObjectUtils.parse(pat.body()).get("token");
-        String oldSession = b.cookie("__Host-uagp-bff");
+        String oldSession = b.cookie("uagp-bff");
 
         assertThat(b.send("POST", BFF + "/bff/logout", "{}", "Content-Type", "application/json").statusCode()).as("logout needs the CSRF token").isEqualTo(403);
         var out = b.send("POST", BFF + "/bff/logout", "{}", "Content-Type", "application/json", "X-XSRF-TOKEN", token);
@@ -180,18 +180,18 @@ class BffSessionIT {
         assertThat(link).startsWith(BFF + "/bff/logout/central?ticket=");
         assertThat(JWT.matcher(out.body()).find()).as("the response carries a link, not a token").isFalse();
 
-        var stale = new Browser().get(BFF + "/bff/session", "Cookie", "__Host-uagp-bff=" + oldSession);
+        var stale = new Browser().get(BFF + "/bff/session", "Cookie", "uagp-bff=" + oldSession);
         assertThat(JSONObjectUtils.parse(stale.body())).as("the old cookie is no longer a session").containsEntry("authenticated", false);
-        assertThat(new Browser().get(BFF + "/ui-api/projects", "Cookie", "__Host-uagp-bff=" + oldSession).statusCode()).isEqualTo(401);
+        assertThat(new Browser().get(BFF + "/ui-api/projects", "Cookie", "uagp-bff=" + oldSession).statusCode()).isEqualTo(401);
         assertThat(new Gateway().get("/api/projects", patValue).status()).as("PATs are untouched by logout").isEqualTo(200);
 
         var hop = b.get(link);
         assertThat(hop.statusCode()).isEqualTo(302);
         String authorizationServer = hop.headers().firstValue("location").orElseThrow();
-        assertThat(authorizationServer).startsWith("https://auth.uagp.test:9000/connect/logout?id_token_hint=").contains("post_logout_redirect_uri=");
+        assertThat(authorizationServer).startsWith("http://auth.uagp.localhost:9100/connect/logout?id_token_hint=").contains("post_logout_redirect_uri=");
         assertThat(b.get(link).headers().firstValue("location").orElse("")).as("the link works once").isEqualTo("/");
         var ended = b.get(authorizationServer);
-        assertThat(ended.headers().firstValue("location").orElse("")).isEqualTo("https://bff.uagp.test:8443/");
+        assertThat(ended.headers().firstValue("location").orElse("")).isEqualTo("http://bff.uagp.localhost:8080/");
     }
 
     @Test

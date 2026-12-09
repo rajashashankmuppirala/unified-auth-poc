@@ -52,7 +52,7 @@ class ServiceCallsIT {
             Pages.awaitSelector(page, "[data-testid=panel-reports] >> text=Report for " + name);
             assertThat(Pages.jwtsIn(page.innerText("body"))).as("no token is ever displayed").isEmpty();
             assertThat(trace(t).apiRequests).allMatch(c -> c.url().startsWith(Pages.APP_A + "/api/"));
-            assertThat(trace(t).apiRequests.stream().map(c -> c.url()).filter(u -> u.contains("service-b") || u.contains("9443")).toList()).as("the browser never talks to a service or the exchange endpoint (offending URLs)").isEmpty();
+            assertThat(trace(t).apiRequests.stream().map(c -> c.url()).filter(u -> u.contains("service-b") || u.contains("9101")).toList()).as("the browser never talks to a service or the exchange endpoint (offending URLs)").isEmpty();
         }
     }
 

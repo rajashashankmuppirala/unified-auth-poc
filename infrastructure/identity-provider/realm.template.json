@@ -2,7 +2,7 @@
   "realm": "uagp",
   "displayName": "UAGP upstream identity provider (development only)",
   "enabled": true,
-  "sslRequired": "all",
+  "sslRequired": "none",
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
@@ -23,11 +23,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["https://auth.uagp.test:9000/login/oauth2/code/keycloak"],
+      "redirectUris": ["http://auth.uagp.localhost:9100/login/oauth2/code/keycloak"],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://auth.uagp.test:9000/*",
+        "post.logout.redirect.uris": "http://auth.uagp.localhost:9100/*",
         "backchannel.logout.session.required": "false"
       },
       "defaultClientScopes": ["web-origins", "profile", "email", "roles"],

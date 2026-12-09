@@ -5,7 +5,6 @@ import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,13 +28,13 @@ public class PlatformSecurityConfig {
 
     public static final String CHAIN_BEAN = "platformSecurityFilterChain";
 
-    /** RS256 only; keys fetched over the configured SSL bundle (server CA trust, hostname verification), cached by the decoder's defaults. */
+    /** RS256 only; keys fetched from the configured JWKS endpoint and cached by the decoder. */
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)
     @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!'${platform.security.role:}'.equals('gateway')")
-    JwtDecoder platformJwtDecoder(PlatformSecurityProperties props, SslBundles bundles, RestTemplateBuilder restTemplates) {
+    JwtDecoder platformJwtDecoder(PlatformSecurityProperties props, RestTemplateBuilder restTemplates) {
         if (props.role() == PlatformSecurityProperties.Role.GATEWAY) throw new IllegalStateException("The gateway role has its own validators");
-        var rest = restTemplates.sslBundle(bundles.getBundle(props.sslBundle())).connectTimeout(java.time.Duration.ofSeconds(2)).readTimeout(java.time.Duration.ofSeconds(5)).build();
+        var rest = restTemplates.connectTimeout(java.time.Duration.ofSeconds(2)).readTimeout(java.time.Duration.ofSeconds(5)).build();
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(props.jwkSetUri()).jwsAlgorithm(SignatureAlgorithm.RS256).validateType(false).restOperations(rest).build();
         decoder.setJwtValidator(InternalTokenValidators.forService(props));
         return decoder;
@@ -50,8 +49,8 @@ public class PlatformSecurityConfig {
 
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!'${platform.security.role:}'.equals('gateway')")
-    CallerAuthorizationManager callerAuthorizationManager(PlatformSecurityProperties props) {
-        return new CallerAuthorizationManager(props);
+    CallerAuthorizationManager callerAuthorizationManager() {
+        return new CallerAuthorizationManager();
     }
 
     @Bean

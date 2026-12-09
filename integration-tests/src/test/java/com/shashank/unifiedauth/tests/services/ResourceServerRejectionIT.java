@@ -15,12 +15,12 @@ import org.junit.jupiter.api.Test;
 @Tag("cross")
 class ResourceServerRejectionIT {
 
-    static final String TOMCAT = "https://tomcat.uagp.internal:8443";
+    static final String TOMCAT = "http://tomcat.uagp.internal:8082";
 
     HttpResponse<String> service(String path, String token) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(TOMCAT + path));
         if (token != null) b.header("Authorization", "Bearer " + token);
-        return Exchange.tomcatClient("api-gateway.p12").send(b.GET().build(), HttpResponse.BodyHandlers.ofString());
+        return Exchange.tomcatClient().send(b.GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private void refused(HttpResponse<String> r) {

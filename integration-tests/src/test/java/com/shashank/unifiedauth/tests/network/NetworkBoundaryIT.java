@@ -14,7 +14,7 @@ import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** T089 (AC-033, AC-056): from the edge network, Tomcat and the private Authorization Server listener are not reachable, even with a real workload certificate. */
+/** T089 (AC-033, AC-056): from the edge network, Tomcat and the private Authorization Server listener are not reachable, while the public listener is reachable. */
 @Tag("public")
 class NetworkBoundaryIT {
 
@@ -32,26 +32,26 @@ class NetworkBoundaryIT {
 
     @Test
     void thePrivateListenerPortIsNotOpenOnTheAddressesTheEdgeCanReach() throws Exception {
-        refusesConnections("auth.uagp.test", 9443);                    // the AS is on the edge network under this name, but its private connector is bound to the backend interface only
-        refusesConnections("app-a.uagp.test", 9443);
-        refusesConnections("auth.uagp.test", 8443);                    // and no business port either
-        refusesConnections("app-a.uagp.test", 8080);
-        refusesConnections("auth.uagp.test", 9001);                    // management ports are not exposed
-        refusesConnections("app-a.uagp.test", 9001);
+        refusesConnections("auth.uagp.localhost", 9101);                    // the AS is on the edge network under this name, but its private connector is bound to the backend interface only
+        refusesConnections("app-a.uagp.localhost", 9101);
+        refusesConnections("auth.uagp.localhost", 8082);                    // and no business port either
+        refusesConnections("app-a.uagp.localhost", 8082);
+        refusesConnections("auth.uagp.localhost", 9001);                    // management ports are not exposed
+        refusesConnections("app-a.uagp.localhost", 9001);
     }
 
     @Test
-    void aValidWorkloadCertificateDoesNotHelpFromTheEdge() {
-        assertThatThrownBy(() -> Exchange.tomcatClient("api-gateway.p12").send(HttpRequest.newBuilder(URI.create("https://auth.uagp.test:9443/oauth2/token")).GET().build(), HttpResponse.BodyHandlers.ofString()))
+    void backendEndpointsAreUnreachableFromTheEdge() {
+        assertThatThrownBy(() -> Exchange.tomcatClient().send(HttpRequest.newBuilder(URI.create("http://auth.uagp.localhost:9101/oauth2/token")).GET().build(), HttpResponse.BodyHandlers.ofString()))
                 .isInstanceOf(java.io.IOException.class);
-        assertThatThrownBy(() -> Exchange.tomcatClient("api-gateway.p12").send(HttpRequest.newBuilder(URI.create("https://tomcat.uagp.internal:8443/service-a/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString()))
+        assertThatThrownBy(() -> Exchange.tomcatClient().send(HttpRequest.newBuilder(URI.create("http://tomcat.uagp.internal:8082/service-a/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString()))
                 .isInstanceOf(java.io.IOException.class);
     }
 
     @Test
     void onlyTheGatewayAnswersBusinessRequestsOnTheEdge() throws Exception {
-        var c = com.shashank.unifiedauth.tests.support.Tls.client();
-        var r = c.send(HttpRequest.newBuilder(URI.create("https://app-a.uagp.test:8443/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(r.statusCode()).isEqualTo(401);                       // the Gateway, not a service: a service would have demanded a client certificate at the handshake
+        var c = com.shashank.unifiedauth.tests.support.HttpClients.client();
+        var r = c.send(HttpRequest.newBuilder(URI.create("http://app-a.uagp.localhost:8080/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(r.statusCode()).isEqualTo(401);
     }
 }

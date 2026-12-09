@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.RestClientTokenExchangeTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.TokenExchangeGrantRequest;
@@ -27,7 +26,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * RFC 8693 exchange with the Authorization Server's PRIVATE listener (T077, FR-023, ADR-0004). Uses the framework's token-exchange client, authenticates
- * with the Gateway certificate (tls_client_auth), 2 s connect / 5 s read, no retries. A fresh grant request is built per call: no stored authorized
+ * with the Gateway client secret, 2 s connect / 5 s read, no retries. A fresh grant request is built per call: no stored authorized
  * client is ever reused, so one caller's token can never be handed to another. Caller-supplied audience or scope cannot reach this code: both come
  * from the route table.
  */
@@ -39,12 +38,12 @@ public class TokenExchangeClient implements TokenExchanger {
     private final RestClient restClient;
     private final ClientRegistration registration;
 
-    public TokenExchangeClient(ExchangeProperties props, SslBundles bundles) {
+    public TokenExchangeClient(ExchangeProperties props) {
         this.restClient = RestClient.builder()
-                .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.ofSslBundle(bundles.getBundle(props.sslBundle())).withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5))))
+                .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5))))
                 .configureMessageConverters(c -> c.addCustomConverter(new FormHttpMessageConverter()).addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
                 .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build();
-        this.registration = ClientRegistration.withRegistrationId("api-gateway").clientId(props.clientId()).clientAuthenticationMethod(ClientAuthenticationMethod.TLS_CLIENT_AUTH)
+        this.registration = ClientRegistration.withRegistrationId("api-gateway").clientId(props.clientId()).clientSecret(props.clientSecret()).clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE).tokenUri(props.tokenUri()).build();
     }
 
@@ -56,7 +55,6 @@ public class TokenExchangeClient implements TokenExchanger {
         client.setParametersConverter(request -> {      // the complete parameter set is ours: audience and scope come from the route table, never from the caller
             var p = new LinkedMultiValueMap<String, String>();
             p.add("grant_type", AuthorizationGrantType.TOKEN_EXCHANGE.getValue());
-            p.add("client_id", registration.getClientId());
             p.add("subject_token", (String) auth.getCredentials());
             p.add("subject_token_type", pat ? "urn:uagp:params:oauth:token-type:pat" : "urn:ietf:params:oauth:token-type:access_token");
             p.add("audience", route.audience());

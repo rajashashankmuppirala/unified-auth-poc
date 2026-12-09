@@ -20,3 +20,6 @@ docs
 .specify
 .claude
 **/*.md
+
+# Local JWT signing key material
+**/*.jwk

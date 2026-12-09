@@ -7,7 +7,6 @@ import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +26,6 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.MappedJwtClaimSetConverter;
@@ -36,8 +34,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Upstream federated OIDC login (T041, FR-005). Active only when a provider is configured. Registrations come from explicit
- * endpoints so nothing is fetched at startup; every call to the provider (token exchange and key fetch) goes through a
- * dedicated SSL bundle that trusts the server CA with hostname verification, never a JVM-wide trust change.
+ * endpoints so nothing is fetched at startup.
  * Upstream tokens are validated here and then discarded; they are never forwarded or stored.
  */
 @Configuration
@@ -62,9 +59,9 @@ public class FederationConfig {
     }
 
     @Bean
-    OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> upstreamTokenClient(UagpProperties props, SslBundles bundles) {
+    OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> upstreamTokenClient() {
         RestClient client = RestClient.builder()
-                .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.ofSslBundle(bundles.getBundle(bundleName(props))).withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5))))
+                .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5))))
                 .configureMessageConverters(c -> c.addCustomConverter(new FormHttpMessageConverter()).addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
                 .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build();
         RestClientAuthorizationCodeTokenResponseClient tokens = new RestClientAuthorizationCodeTokenResponseClient();
@@ -74,8 +71,8 @@ public class FederationConfig {
 
     /** ID token verification: signature from the provider's keys (fetched over the trusted bundle), issuer, audience, expiry, nonce. */
     @Bean
-    JwtDecoderFactory<ClientRegistration> upstreamIdTokenDecoderFactory(UagpProperties props, SslBundles bundles, RestTemplateBuilder restTemplates) {
-        var rest = restTemplates.sslBundle(bundles.getBundle(bundleName(props))).connectTimeout(Duration.ofSeconds(2)).readTimeout(Duration.ofSeconds(5)).build();
+    JwtDecoderFactory<ClientRegistration> upstreamIdTokenDecoderFactory(RestTemplateBuilder restTemplates) {
+        var rest = restTemplates.connectTimeout(Duration.ofSeconds(2)).readTimeout(Duration.ofSeconds(5)).build();
         return registration -> {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(registration.getProviderDetails().getJwkSetUri())
                     .jwsAlgorithm(SignatureAlgorithm.RS256).restOperations(rest).build();
@@ -85,8 +82,4 @@ public class FederationConfig {
         };
     }
 
-    private static String bundleName(UagpProperties props) {
-        return props.federation().providers().values().stream().map(UagpProperties.Provider::sslBundle).filter(b -> b != null && !b.isBlank()).findFirst()
-                .orElseThrow(() -> new IllegalStateException("uagp.federation.providers.*.ssl-bundle must name an SSL bundle that trusts the provider"));
-    }
 }

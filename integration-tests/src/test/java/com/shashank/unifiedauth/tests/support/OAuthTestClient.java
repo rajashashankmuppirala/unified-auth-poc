@@ -17,11 +17,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import com.nimbusds.jose.util.JSONObjectUtils;
 
-/** Real HTTPS protocol calls against the Authorization Server: browser-style login, authorization-code with PKCE, token calls. */
+/** Real HTTP protocol calls against the Authorization Server: browser-style login, authorization-code with PKCE, token calls. */
 public final class OAuthTestClient {
 
-    public static final String BASE = System.getenv().getOrDefault("AUTH_BASE", "https://auth.uagp.test:9000");
-    public static final String APP_A_REDIRECT = "https://app-a.uagp.test:8443/callback";
+    public static final String BASE = System.getenv().getOrDefault("AUTH_BASE", "http://auth.uagp.localhost:9100");
+    public static final String APP_A_REDIRECT = "http://app-a.uagp.localhost:8080/callback";
 
     public record Response(int status, String body, java.net.http.HttpHeaders headers) {
         public String location() { return headers.firstValue("location").orElse(null); }
@@ -29,10 +29,16 @@ public final class OAuthTestClient {
     }
 
     private final HttpClient http;
+    private final String privateAuthorization;
 
-    public OAuthTestClient() { this(Tls.client()); }
+    public OAuthTestClient() { this(HttpClients.client()); }
 
-    public OAuthTestClient(HttpClient http) { this.http = http; }
+    public OAuthTestClient(HttpClient http) { this(http, null); }
+
+    OAuthTestClient(HttpClient http, String privateAuthorization) {
+        this.http = http;
+        this.privateAuthorization = privateAuthorization;
+    }
 
     public static String env(String name) {
         String v = System.getenv(name);
@@ -60,6 +66,10 @@ public final class OAuthTestClient {
         form.forEach((k, v) -> body.append(body.length() == 0 ? "" : "&").append(enc(k)).append('=').append(enc(v)));
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(path.startsWith("http") ? path : BASE + path)).header("Content-Type", "application/x-www-form-urlencoded");
         for (int i = 0; i < headers.length; i += 2) b.header(headers[i], headers[i + 1]);
+        if (privateAuthorization != null && path.startsWith(Exchange.PRIVATE + "/")
+                && java.util.stream.IntStream.range(0, headers.length / 2).noneMatch(i -> headers[2 * i].equalsIgnoreCase("Authorization"))) {
+            b.header("Authorization", privateAuthorization);
+        }
         return send(b.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build());
     }
 

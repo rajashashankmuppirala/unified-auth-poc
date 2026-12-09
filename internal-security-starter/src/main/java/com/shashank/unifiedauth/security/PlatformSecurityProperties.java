@@ -2,7 +2,6 @@ package com.shashank.unifiedauth.security;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -14,9 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *             (exposes the same validators for the identity-API chain, registers no chain), or {@code gateway} (observability only)
  */
 @ConfigurationProperties("platform.security")
-public record PlatformSecurityProperties(Role role, String sslBundle, String issuerUri, String jwkSetUri, String audience, List<String> allowedCallers,
-                                         @DefaultValue("false") boolean certificateBindingRequired, @DefaultValue("30s") Duration clockSkew,
-                                         List<String> ownScopes, Map<String, String> workloads) {
+public record PlatformSecurityProperties(Role role, String issuerUri, String jwkSetUri, String audience, List<String> allowedCallers,
+                                         @DefaultValue("30s") Duration clockSkew, List<String> ownScopes) {
 
     public enum Role {
         SERVICE, AUTHORIZATION_SERVER, GATEWAY;
@@ -37,18 +35,12 @@ public record PlatformSecurityProperties(Role role, String sslBundle, String iss
         if (role == null) throw new IllegalArgumentException("platform.security.role is required (service, authorization-server, or gateway)");
         allowedCallers = allowedCallers == null ? List.of() : List.copyOf(allowedCallers);
         ownScopes = ownScopes == null ? List.of() : List.copyOf(ownScopes);
-        workloads = workloads == null ? Map.of() : Map.copyOf(workloads);
         if (clockSkew == null || clockSkew.isNegative() || clockSkew.compareTo(MAX_SKEW) > 0) throw new IllegalArgumentException("platform.security.clock-skew must be between 0 and 30s");
         if (role != Role.GATEWAY) {
-            require(sslBundle, "ssl-bundle");
             require(issuerUri, "issuer-uri");
             require(jwkSetUri, "jwk-set-uri");
             require(audience, "audience");
             if (allowedCallers.isEmpty()) throw new IllegalArgumentException("platform.security.allowed-callers must list at least one caller");
-            if (workloads.isEmpty()) throw new IllegalArgumentException("platform.security.workloads must map each allowed caller to its certificate subject DN");
-            for (String caller : allowedCallers) {
-                if (!workloads.containsKey(caller)) throw new IllegalArgumentException("platform.security.workloads has no certificate subject for allowed caller " + caller);
-            }
             if (role == Role.SERVICE && ownScopes.isEmpty()) throw new IllegalArgumentException("platform.security.own-scopes is required for a service");
         }
     }

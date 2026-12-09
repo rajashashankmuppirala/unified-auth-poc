@@ -3,7 +3,6 @@ package com.shashank.unifiedauth.projects;
 import static com.shashank.unifiedauth.projects.TestSupport.ALICE;
 import static com.shashank.unifiedauth.projects.TestSupport.BOB;
 import static com.shashank.unifiedauth.projects.TestSupport.CAROL;
-import static com.shashank.unifiedauth.projects.TestSupport.GATEWAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,7 +35,7 @@ class ProjectControllerTest {
 
     MvcResult call(MockHttpServletRequestBuilder b, String token) throws Exception {
         if (token != null) b.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        return mvc.perform(b.with(GATEWAY)).andReturn();
+        return mvc.perform(b).andReturn();
     }
 
     String body(MvcResult r) throws Exception { return r.getResponse().getContentAsString(); }
@@ -51,12 +50,10 @@ class ProjectControllerTest {
     }
 
     @Test
-    void aValidTokenWithoutTheGatewaysCertificateIsRefused() throws Exception {
+    void aValidInternalBearerTokenWorksOverHttp() throws Exception {
         String token = TestSupport.user(ALICE, READ, "USER");
-        for (var who : new String[] {"service-b", "intruder"}) {
-            assertThat(mvc.perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).with(TestSupport.from(who))).andReturn().getResponse().getStatus()).as(who).isEqualTo(403);
-        }
-        assertThat(mvc.perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andReturn().getResponse().getStatus()).as("no certificate at all").isEqualTo(403);
+        assertThat(mvc.perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
     }
 
     @Test
@@ -151,7 +148,7 @@ class ProjectControllerTest {
         String b = body(r);
         assertThat(r.getResponse().getStatus()).isEqualTo(200);
         assertThat(b).contains("\"principalId\":\"" + ALICE + "\"").contains("\"principalType\":\"user\"").contains("\"audience\":\"service-a\"").contains("\"actor\":\"api-gateway\"")
-                .contains("\"requestId\":\"demo-request-1234\"").contains("\"mechanism\":\"interactive\"").contains("\"certificateBound\":false").doesNotContain("eyJ").doesNotContain(BOB).doesNotContain("carol");
+                .contains("\"requestId\":\"demo-request-1234\"").contains("\"mechanism\":\"interactive\"").doesNotContain("eyJ").doesNotContain(BOB).doesNotContain("carol");
         assertThat(r.getResponse().getHeader("X-Request-ID")).isEqualTo("demo-request-1234");
     }
 }

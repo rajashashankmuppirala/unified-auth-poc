@@ -13,7 +13,7 @@ class MachineOnlyPolicyTest {
     final ReportAccessPolicy policy = new ReportAccessPolicy();
 
     static PlatformPrincipal p(String id, PlatformPrincipal.Type type, String actor, List<String> roles) {
-        return new PlatformPrincipal(id, type, "service-a", actor, Set.of("report:system"), roles, "service-b", "client_credentials", "client_credentials", "cc_1", false);
+        return new PlatformPrincipal(id, type, "service-a", actor, Set.of("report:system"), roles, "service-b", "client_credentials", "client_credentials", "cc_1");
     }
 
     @Test

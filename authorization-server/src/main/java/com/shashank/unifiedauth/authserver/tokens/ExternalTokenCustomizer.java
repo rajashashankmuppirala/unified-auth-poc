@@ -35,7 +35,7 @@ public class ExternalTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodin
         if (!OAuth2TokenType.ACCESS_TOKEN.equals(ctx.getTokenType())) return;
         AuthorizationGrantType grant = ctx.getAuthorizationGrantType();
         if (AuthorizationGrantType.TOKEN_EXCHANGE.equals(grant)) return;
-        if (ctx.getRegisteredClient().getClientAuthenticationMethods().contains(org.springframework.security.oauth2.core.ClientAuthenticationMethod.TLS_CLIENT_AUTH)) return;   // workloads get internal profiles
+        if (ctx.getRegisteredClient().getAuthorizationGrantTypes().contains(AuthorizationGrantType.TOKEN_EXCHANGE)) return;   // workloads get internal profiles
 
         ctx.getJwsHeader().type("at+jwt");
         // persisted with the authorization: only collection types on the Jackson allow-list (never List.of / Map.of), see spike 4a

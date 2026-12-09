@@ -8,11 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import com.shashank.unifiedauth.tests.support.OAuthTestClient.Response;
 
-/** Calls through the Gateway over verified TLS (public runner). Never sets a cookie; the caller supplies exactly the headers under test. */
+/** Calls through the Gateway (public runner). Never sets a cookie; the caller supplies exactly the headers under test. */
 public final class Gateway {
 
-    public static final String BASE = System.getenv().getOrDefault("GATEWAY_BASE", "https://app-a.uagp.test:8443");
-    private final HttpClient http = Tls.client();
+    public static final String BASE = System.getenv().getOrDefault("GATEWAY_BASE", "http://app-a.uagp.localhost:8080");
+    private final HttpClient http = HttpClients.client();
 
     /** the seeded users' identifiers (docs/architecture: seed data) */
     public static String userId(String login) {

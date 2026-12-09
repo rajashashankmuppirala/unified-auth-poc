@@ -7,7 +7,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.FormHttpMessageConverter;
@@ -41,7 +40,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * The Gateway as a CONFIDENTIAL OAuth client (T157, FR-040): Authorization Code with PKCE (always, even though a secret exists), explicit endpoints (nothing fetched at
- * start), every call to the Authorization Server over the trusted SSL bundle with hostname verification, tokens kept in the session's authorized-client record.
+ * start), every call to the Authorization Server using the configured local endpoints, tokens kept in the session's authorized-client record.
  * Exists only when {@code uagp.bff.enabled=true}.
  */
 @Configuration
@@ -65,16 +64,15 @@ public class BffOAuthConfig {
     @Bean
     OAuth2AuthorizedClientRepository bffAuthorizedClients() { return new HttpSessionOAuth2AuthorizedClientRepository(); }   // server-side, per session
 
-    private RestClient authorizationServerClient(BffProperties p, SslBundles bundles) {
-        var settings = p.sslBundle().isBlank() ? HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5))
-                : HttpClientSettings.ofSslBundle(bundles.getBundle(p.sslBundle())).withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5));
+    private RestClient authorizationServerClient() {
+        var settings = HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5));
         return RestClient.builder().requestFactory(ClientHttpRequestFactoryBuilder.detect().build(settings))
                 .configureMessageConverters(c -> c.addCustomConverter(new FormHttpMessageConverter()).addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
                 .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build();
     }
 
     @Bean
-    RestClient bffAuthorizationServerRestClient(BffProperties p, SslBundles bundles) { return authorizationServerClient(p, bundles); }
+    RestClient bffAuthorizationServerRestClient() { return authorizationServerClient(); }
 
     @Bean
     OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> bffCodeTokenClient(RestClient bffAuthorizationServerRestClient) {
@@ -92,9 +90,8 @@ public class BffOAuthConfig {
 
     /** the Authorization Server's ID token: signature from its keys over the trusted bundle, issuer, audience, expiry, nonce */
     @Bean
-    JwtDecoderFactory<ClientRegistration> bffIdTokenDecoderFactory(BffProperties p, SslBundles bundles, RestTemplateBuilder restTemplates) {
+    JwtDecoderFactory<ClientRegistration> bffIdTokenDecoderFactory(RestTemplateBuilder restTemplates) {
         RestTemplateBuilder b = restTemplates.connectTimeout(Duration.ofSeconds(2)).readTimeout(Duration.ofSeconds(5));
-        if (!p.sslBundle().isBlank()) b = b.sslBundle(bundles.getBundle(p.sslBundle()));
         var rest = b.build();
         return registration -> {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(registration.getProviderDetails().getJwkSetUri()).jwsAlgorithm(SignatureAlgorithm.RS256).restOperations(rest).build();

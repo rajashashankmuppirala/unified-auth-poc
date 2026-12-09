@@ -32,7 +32,7 @@ class FederatedSignInIT {
             assertThat(claims.keySet()).as("no upstream claim is copied").doesNotContain("email", "preferred_username", "realm_access", "resource_access", "sid", "azp");
             assertThat(trace.tokenRequests).hasSize(1);
             assertThat(Pages.form(trace.tokenRequests.get(0).postData())).doesNotContainKey("client_secret");
-            assertThat(Pages.storageDump(page)).doesNotContain("keycloak").doesNotContain("idp.uagp.test");
+            assertThat(Pages.storageDump(page)).doesNotContain("keycloak").doesNotContain("idp.uagp.localhost");
         }
     }
 

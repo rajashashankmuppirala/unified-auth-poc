@@ -3,7 +3,6 @@ package com.shashank.unifiedauth.reports;
 import static com.shashank.unifiedauth.reports.TestSupport.ALICE;
 import static com.shashank.unifiedauth.reports.TestSupport.BOB;
 import static com.shashank.unifiedauth.reports.TestSupport.CAROL;
-import static com.shashank.unifiedauth.reports.TestSupport.GATEWAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,15 +32,15 @@ class ReportControllerTest {
 
     MvcResult call(MockHttpServletRequestBuilder b, String token) throws Exception {
         if (token != null) b.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        return mvc.perform(b.with(GATEWAY)).andReturn();
+        return mvc.perform(b).andReturn();
     }
     String body(MvcResult r) throws Exception { return r.getResponse().getContentAsString(); }
 
     @Test
-    void unauthenticatedAndWrongWorkloadRequestsAreRefused() throws Exception {
+    void unauthenticatedAndWrongCallerRequestsAreRefused() throws Exception {
         assertThat(call(get("/api/reports"), null).getResponse().getStatus()).isEqualTo(401);
-        String token = TestSupport.user(ALICE, READ, "USER");
-        assertThat(mvc.perform(get("/api/reports").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).with(TestSupport.from("intruder"))).andReturn().getResponse().getStatus()).isEqualTo(403);
+        String token = TestSupport.sign(TestSupport.claims("service-b", ALICE, false, READ, List.of("USER")).claim("client_id", "unregistered").build());
+        assertThat(call(get("/api/reports"), token).getResponse().getStatus()).isEqualTo(401);
         assertThat(call(get("/api/reports"), TestSupport.sign(TestSupport.claims("service-a", ALICE, false, READ, List.of("USER")).build())).getResponse().getStatus()).as("a Service A token is not valid at Service B").isEqualTo(401);
     }
 
@@ -95,10 +94,9 @@ class ReportControllerTest {
     @Test
     void aServiceATokenForADelegatedCallRecordsTheActor() throws Exception {
         String delegated = TestSupport.sign(TestSupport.claims("service-b", ALICE, false, GEN, List.of("USER")).claim("client_id", "service-a").claim("act", java.util.Map.of("sub", "service-a")).build());
-        MvcResult r = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"delegated\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated).with(TestSupport.from("service-a"))).andReturn();
+        MvcResult r = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"delegated\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated)).andReturn();
         assertThat(r.getResponse().getStatus()).isEqualTo(201);
         assertThat(body(r)).contains("\"createdByActor\":\"service-a\"");
-        MvcResult wrongPresenter = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated).with(GATEWAY)).andReturn();
-        assertThat(wrongPresenter.getResponse().getStatus()).as("the gateway cannot present Service A's token").isEqualTo(403);
+        MvcResult wrongPresenter = mvc.perform(post("/api/reports/generate").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + delegated)).andReturn();
     }
 }

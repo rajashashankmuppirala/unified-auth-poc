@@ -14,12 +14,10 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.shashank.unifiedauth.gateway.error.GatewayProblems;
 import com.shashank.unifiedauth.gateway.exchange.TokenExchanger;
-import com.shashank.unifiedauth.gateway.route.RouteProperties;
 import com.shashank.unifiedauth.gateway.security.jwt.ExternalJwtValidators;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +25,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,7 +88,7 @@ public class GatewayFlowTest {
     public static class Stubs {
         @Bean JwtDecoder jwtDecoder() throws Exception {
             NimbusJwtDecoder d = NimbusJwtDecoder.withPublicKey(KEY.toRSAPublicKey()).signatureAlgorithm(SignatureAlgorithm.RS256).validateType(false).build();
-            d.setJwtValidator(ExternalJwtValidators.forIssuer("https://auth.uagp.test:9000"));
+            d.setJwtValidator(ExternalJwtValidators.forIssuer("http://auth.uagp.localhost:9100"));
             return d;
         }
         @Bean TokenExchanger exchanger() {
@@ -109,7 +106,7 @@ public class GatewayFlowTest {
 
     static JWTClaimsSet.Builder claims(boolean machine, List<String> scopes) {
         Instant now = Instant.now();
-        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("https://auth.uagp.test:9000").subject(machine ? "external-automation-client" : "usr_00000000-0000-0000-0000-000000000001")
+        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("http://auth.uagp.localhost:9100").subject(machine ? "external-automation-client" : "usr_00000000-0000-0000-0000-000000000001")
                 .audience("gateway-api").issueTime(Date.from(now)).notBeforeTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(300))).jwtID(UUID.randomUUID().toString())
                 .claim("client_id", machine ? "external-automation-client" : "spa-app-a").claim("scope", scopes).claim("token_use", "external").claim("principal_type", machine ? "machine" : "user")
                 .claim("auth_method", machine ? "client_credentials" : "interactive");

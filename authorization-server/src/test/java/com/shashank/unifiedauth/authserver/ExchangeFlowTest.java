@@ -10,7 +10,6 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import java.security.cert.X509Certificate;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,18 +32,17 @@ class ExchangeFlowTest {
     static final String AT = "urn:ietf:params:oauth:token-type:access_token";
     @Autowired MockMvc mvc;
     FlowSupport flow;
-    X509Certificate gatewayCert;
 
     @BeforeEach
-    void setUp() throws Exception { flow = new FlowSupport(mvc); gatewayCert = FlowSupport.workloadCertificate("api-gateway"); }
+    void setUp() { flow = new FlowSupport(mvc); }
 
     MockHttpServletRequestBuilder exchange(String subject, String audience, String scope) {
-        MockHttpServletRequestBuilder b = post("/oauth2/token").param("grant_type", GRANT).param("client_id", "api-gateway").param("subject_token", subject)
+        MockHttpServletRequestBuilder b = post("/oauth2/token").param("grant_type", GRANT).header(HttpHeaders.AUTHORIZATION, basic("api-gateway", "test-only-gateway-secret")).param("subject_token", subject)
                 .param("subject_token_type", AT).param("audience", audience);
         return scope == null ? b : b.param("scope", scope);
     }
 
-    MvcResult run(MockHttpServletRequestBuilder b) throws Exception { return mvc.perform(b.with(FlowSupport.privateListener(gatewayCert))).andReturn(); }
+    MvcResult run(MockHttpServletRequestBuilder b) throws Exception { return mvc.perform(b.with(FlowSupport.privateListener())).andReturn(); }
 
     JWTClaimsSet verified(String jwt) throws Exception {
         SignedJWT s = SignedJWT.parse(jwt);
@@ -65,7 +63,7 @@ class ExchangeFlowTest {
         assertThat(body).containsEntry("issued_token_type", AT).containsEntry("token_type", "Bearer").doesNotContainKey("refresh_token");
         assertThat(((String) body.get("scope")).split(" ")).containsExactlyInAnyOrder("project:read", "report:read");
         JWTClaimsSet c = verified((String) body.get("access_token"));
-        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(c.getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
         assertThat(c.getAudience()).containsExactly("service-a");
         assertThat(c.getSubject()).isEqualTo("usr_00000000-0000-0000-0000-000000000001");
         assertThat(c.getStringClaim("client_id")).isEqualTo("api-gateway");
@@ -147,18 +145,18 @@ class ExchangeFlowTest {
     @Test
     void theExchangeIsRefusedOnThePublicListenerAndForUnauthorizedClients() throws Exception {
         String external = flow.accessToken("alice", "test-only-alice-pw", "openid project:read");
-        MvcResult publicPort = mvc.perform(exchange(external, "service-a", "project:read").with(FlowSupport.publicListener(gatewayCert))).andReturn();
+        MvcResult publicPort = mvc.perform(exchange(external, "service-a", "project:read").with(FlowSupport.publicListener())).andReturn();
         assertThat(error(publicPort)).isEqualTo("unauthorized_client");
         MvcResult external_client = mvc.perform(post("/oauth2/token").header(HttpHeaders.AUTHORIZATION, basic("external-automation-client", "test-only-automation-secret"))
                 .param("grant_type", GRANT).param("subject_token", external).param("subject_token_type", AT).param("audience", "service-a").param("scope", "project:read")
-                .with(FlowSupport.privateListener(null))).andReturn();
+                .with(FlowSupport.privateListener())).andReturn();
         assertThat(error(external_client)).isEqualTo("unauthorized_client");
         MvcResult intruder = mvc.perform(post("/oauth2/token").param("grant_type", GRANT).param("client_id", "intruder").param("subject_token", external)
-                .param("subject_token_type", AT).param("audience", "service-a").param("scope", "project:read").with(FlowSupport.privateListener(FlowSupport.workloadCertificate("intruder")))).andReturn();
+                .param("subject_token_type", AT).param("audience", "service-a").param("scope", "project:read").with(FlowSupport.privateListener())).andReturn();
         assertThat(intruder.getResponse().getStatus()).isEqualTo(401);
-        MvcResult wrongDn = mvc.perform(post("/oauth2/token").param("grant_type", GRANT).param("client_id", "api-gateway").param("subject_token", external)
-                .param("subject_token_type", AT).param("audience", "service-a").param("scope", "project:read").with(FlowSupport.privateListener(FlowSupport.workloadCertificate("service-b")))).andReturn();
-        assertThat(wrongDn.getResponse().getStatus()).as("service-b's certificate cannot act as api-gateway").isEqualTo(401);
+        MvcResult wrongSecret = mvc.perform(post("/oauth2/token").param("grant_type", GRANT).header(HttpHeaders.AUTHORIZATION, basic("api-gateway", "wrong-secret")).param("subject_token", external)
+                .param("subject_token_type", AT).param("audience", "service-a").param("scope", "project:read").with(FlowSupport.privateListener())).andReturn();
+        assertThat(wrongSecret.getResponse().getStatus()).as("the wrong client secret cannot act as api-gateway").isEqualTo(401);
     }
 
     @Test
@@ -172,27 +170,25 @@ class ExchangeFlowTest {
 
     @Test
     void internalClientCredentialsAreForServiceAOnThePrivateListenerOnly() throws Exception {
-        X509Certificate a = FlowSupport.workloadCertificate("service-a"), b = FlowSupport.workloadCertificate("service-b");
-        MvcResult ok = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").param("client_id", "service-a").param("scope", "report:system").with(FlowSupport.privateListener(a))).andReturn();
+        MvcResult ok = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").header(HttpHeaders.AUTHORIZATION, basic("service-a", "test-only-service-a-secret")).param("scope", "report:system").with(FlowSupport.privateListener())).andReturn();
         assertThat(ok.getResponse().getStatus()).as(ok.getResponse().getContentAsString()).isEqualTo(200);
         JWTClaimsSet c = verified((String) map(ok.getResponse().getContentAsString()).get("access_token"));
         assertThat(c.getAudience()).containsExactly("service-b");
         assertThat(c.getSubject()).isEqualTo("service-a");
         assertThat(c.getStringClaim("token_use")).isEqualTo("internal");
         assertThat(c.getClaim("act")).isNull();
-        MvcResult publicPort = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").param("client_id", "service-a").param("scope", "report:system").with(FlowSupport.publicListener(a))).andReturn();
+        MvcResult publicPort = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").header(HttpHeaders.AUTHORIZATION, basic("service-a", "test-only-service-a-secret")).param("scope", "report:system").with(FlowSupport.publicListener())).andReturn();
         assertThat(error(publicPort)).isEqualTo("unauthorized_client");
-        MvcResult serviceB = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").param("client_id", "service-b").with(FlowSupport.privateListener(b))).andReturn();
-        assertThat(error(serviceB)).isEqualTo("unauthorized_client");
-        MvcResult wrongScope = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").param("client_id", "service-a").param("scope", "report:read").with(FlowSupport.privateListener(a))).andReturn();
+        MvcResult serviceB = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").param("client_id", "service-b").with(FlowSupport.privateListener())).andReturn();
+        assertThat(serviceB.getResponse().getStatus()).isEqualTo(401);
+        MvcResult wrongScope = mvc.perform(post("/oauth2/token").param("grant_type", "client_credentials").header(HttpHeaders.AUTHORIZATION, basic("service-a", "test-only-service-a-secret")).param("scope", "report:read").with(FlowSupport.privateListener())).andReturn();
         assertThat(error(wrongScope)).isEqualTo("invalid_scope");
     }
 
     @Test
-    void discoveryPublishesTheMutualTlsAliasesAndKeepsTheIssuer() throws Exception {
+    void discoveryPublishesTheCanonicalIssuerAndPublicTokenEndpoint() throws Exception {
         Map<String, Object> d = map(mvc.perform(get("/.well-known/openid-configuration")).andReturn().getResponse().getContentAsString());
-        assertThat(d.get("issuer")).isEqualTo("https://auth.uagp.test:9000");
-        @SuppressWarnings("unchecked") Map<String, Object> aliases = (Map<String, Object>) d.get("mtls_endpoint_aliases");
-        assertThat(aliases).containsEntry("token_endpoint", "https://auth.uagp.internal:9443/oauth2/token").containsEntry("introspection_endpoint", "https://auth.uagp.internal:9443/oauth2/introspect");
+        assertThat(d.get("issuer")).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(d).containsEntry("token_endpoint", "http://auth.uagp.localhost:9100/oauth2/token").doesNotContainKey("mtls_endpoint_aliases");
     }
 }

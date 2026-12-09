@@ -14,7 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -31,11 +30,11 @@ public class IntrospectionRevalidator implements SourceRevalidator {
     private final ExchangeProperties props;
     private final ExchangeMetrics metrics;
 
-    public IntrospectionRevalidator(ExchangeProperties props, SslBundles bundles, ExchangeMetrics metrics) {
+    public IntrospectionRevalidator(ExchangeProperties props, ExchangeMetrics metrics) {
         this.props = props;
         this.metrics = metrics;
         this.client = RestClient.builder().requestFactory(ClientHttpRequestFactoryBuilder.detect()
-                .build(HttpClientSettings.ofSslBundle(bundles.getBundle(props.sslBundle())).withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5)))).build();
+                .build(HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5)))).build();
     }
 
     @Override
@@ -48,8 +47,7 @@ public class IntrospectionRevalidator implements SourceRevalidator {
         try {
             var form = new LinkedMultiValueMap<String, String>();
             form.add("token", (String) authentication.getCredentials());
-            form.add("client_id", props.clientId());
-            body = client.post().uri(props.introspectionUri()).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map.class);
+            body = client.post().uri(props.introspectionUri()).headers(h -> h.setBasicAuth(props.clientId(), props.clientSecret())).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map.class);
         } catch (RuntimeException e) {
             metrics.introspection("unavailable", Duration.ofNanos(System.nanoTime() - start));
             log.warn("Source revalidation could not be performed: {}", com.shashank.unifiedauth.gateway.exchange.TokenExchangeClient.describe(e));

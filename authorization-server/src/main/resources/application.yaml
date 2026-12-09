@@ -20,38 +20,35 @@ server:
     session:
       timeout: 30m
       cookie:
-        name: __Host-uagp-as
+        name: uagp-as
         path: /
-        secure: true
+        secure: false
         http-only: true
         same-site: lax
 
 platform:
   security:                      # role authorization-server: validators for the identity API, no chain registered by the starter
     role: authorization-server
-    ssl-bundle: server-ca
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: http://auth.uagp.localhost:9100
+    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
     audience: identity-api
     allowed-callers: [api-gateway]
-    workloads:
-      api-gateway: "CN=api-gateway,OU=workload,O=uagp"
 
 uagp:
   pat:
     hash-key: ${PAT_HASH_KEY:}   # from the environment; never logged
-  issuer: https://auth.uagp.test:9000
+  issuer: http://auth.uagp.localhost:9100
   cors:
     allowed-origins:
-      - https://app-a.uagp.test:8443
-      - https://app-b.uagp.test:8443
+      - http://app-a.uagp.localhost:8080
+      - http://app-b.uagp.localhost:8080
   clients:
     spa-app-a:
       name: Sample application A (SPA)
       auth-method: none
       grants: [authorization_code]
-      redirect-uris: ["https://app-a.uagp.test:8443/callback"]
-      post-logout-redirect-uris: ["https://app-a.uagp.test:8443/"]
+      redirect-uris: ["http://app-a.uagp.localhost:8080/callback"]
+      post-logout-redirect-uris: ["http://app-a.uagp.localhost:8080/"]
       scopes: [openid, profile, project:read, project:write, project:admin, report:read, report:generate, pat:manage, identity:admin]
       access-token-ttl: 300s
       require-proof-key: true
@@ -59,8 +56,8 @@ uagp:
       name: Sample application B (SPA)
       auth-method: none
       grants: [authorization_code]
-      redirect-uris: ["https://app-b.uagp.test:8443/callback"]
-      post-logout-redirect-uris: ["https://app-b.uagp.test:8443/"]
+      redirect-uris: ["http://app-b.uagp.localhost:8080/callback"]
+      post-logout-redirect-uris: ["http://app-b.uagp.localhost:8080/"]
       scopes: [openid, profile, report:read, report:generate, report:admin]
       access-token-ttl: 300s
       require-proof-key: true
@@ -69,8 +66,8 @@ uagp:
       auth-method: client_secret_basic
       secret-property: BFF_CLIENT_SECRET
       grants: [authorization_code, refresh_token]
-      redirect-uris: ["https://bff.uagp.test:8443/login/oauth2/code/uagp"]
-      post-logout-redirect-uris: ["https://bff.uagp.test:8443/"]
+      redirect-uris: ["http://bff.uagp.localhost:8080/login/oauth2/code/uagp"]
+      post-logout-redirect-uris: ["http://bff.uagp.localhost:8080/"]
       scopes: [openid, profile, project:read, project:write, project:admin, report:read, report:generate, report:admin, pat:manage, identity:admin]
       access-token-ttl: 300s
       refresh-token-ttl: 30m
@@ -84,30 +81,22 @@ uagp:
       access-token-ttl: 300s
     api-gateway:
       name: API Gateway (token exchange client)
-      auth-method: tls_client_auth
-      subject-dn: "CN=api-gateway,OU=workload,O=uagp"
+      auth-method: client_secret_basic
+      secret-property: GATEWAY_EXCHANGE_SECRET
       grants: [token-exchange]
       scopes: [project:read, project:write, project:admin, report:read, report:generate, report:admin, pat:manage, identity:admin]
       access-token-ttl: 120s
-      bindable: true
     service-a:
       name: Service A (projects)
-      auth-method: tls_client_auth
-      subject-dn: "CN=service-a,OU=workload,O=uagp"
+      auth-method: client_secret_basic
+      secret-property: SERVICE_A_CLIENT_SECRET
       grants: [token-exchange, client_credentials]
       scopes: [report:read, report:generate, report:system]
-      access-token-ttl: 120s
-      bindable: true
-    service-b:
-      name: Service B (reports)
-      auth-method: tls_client_auth
-      subject-dn: "CN=service-b,OU=workload,O=uagp"
-      grants: [client_credentials]
       access-token-ttl: 120s
   federation:
     trusted-issuers: []
   listeners:
-    private-port: 9443
+    private-port: 9101
   # Token exchange policy (docs/architecture/matrices.md). Anything not listed is refused.
   exchange:
     internal-ttl-seconds: 120

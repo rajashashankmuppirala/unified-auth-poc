@@ -28,5 +28,5 @@ mv "$tmp" .env; chmod 600 .env
 echo ".env ready ($(grep -cE '^[A-Z_]+=' .env) keys)"
 # The Keycloak realm file is rendered from the template with the generated secrets. It must be a FILE before Compose starts: if it is missing, Docker creates a directory at the
 # mount path and Keycloak fails to start (found by the clean-checkout verification, Phase 9).
-[ -d infrastructure/identity-provider/out/uagp-realm.json ] && rm -rf infrastructure/identity-provider/out/uagp-realm.json
+[ -d infrastructure/identity-provider/out/uagp-http-realm.json ] && rm -rf infrastructure/identity-provider/out/uagp-http-realm.json
 ./scripts/render-realm.sh

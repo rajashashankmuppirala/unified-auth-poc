@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
 if [ "${UAGP_CACHE:-false}" != true ]; then echo "cache is off: nothing to check (start with UAGP_CACHE=true)"; exit 0; fi
-as=uagp-authorization-server-1
+as=uagp-http-authorization-server-1
 status=0
 run() {
   echo "--- tests tagged $1"

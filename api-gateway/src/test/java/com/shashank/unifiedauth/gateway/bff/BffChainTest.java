@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** T156, T157, T159, T160, T161: the BFF chains, CSRF, session status, logout and the /ui-api mirror, with the real security chains and a recording upstream. */
-@SpringBootTest(properties = {"uagp.bff.enabled=true", "uagp.bff.client-secret=test-only-secret", "uagp.bff.ssl-bundle="})
+@SpringBootTest(properties = {"uagp.bff.enabled=true", "uagp.bff.client-secret=test-only-secret"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import({GatewayFlowTest.Stubs.class, BffChainTest.FixedSession.class})
@@ -74,7 +74,7 @@ class BffChainTest {
     static MockHttpServletRequestBuilder getB(String url, Object... vars) { return get(url, vars).with(bff()); }
     static MockHttpServletRequestBuilder postB(String url, Object... vars) { return post(url, vars).with(bff()); }
 
-    static RequestPostProcessor bff() { return r -> { r.setServerName("bff.uagp.test"); r.setSecure(true); return r; }; }
+    static RequestPostProcessor bff() { return r -> { r.setServerName("bff.uagp.localhost");  return r; }; }
 
     static RequestPostProcessor signedIn() {
         var user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), new OidcIdToken("id-token-value", Instant.now(), Instant.now().plusSeconds(300), Map.of("sub", "usr_00000000-0000-0000-0000-000000000001", "name", "Alice")), "sub");
@@ -94,12 +94,12 @@ class BffChainTest {
     MvcResult run(MockHttpServletRequestBuilder b) throws Exception { return mvc.perform(b).andReturn(); }
 
     @Test
-    void anonymousStatusSaysSoAndIssuesTheReadableSecureXsrfCookie() throws Exception {
+    void anonymousStatusSaysSoAndIssuesTheReadableXsrfCookie() throws Exception {
         var r = run(getB("/bff/session")).getResponse();
         assertThat(r.getStatus()).isEqualTo(200);
         assertThat(r.getContentAsString()).contains("\"authenticated\":false").contains("\"mode\":\"bff\"").doesNotContain("eyJ");
         String cookies = String.join(";", r.getHeaders("Set-Cookie"));
-        assertThat(cookies).as(cookies).contains("XSRF-TOKEN=").contains("Secure");   // SameSite is checked on the real cookies in BffBrowserIT (the mock response does not render it)
+        assertThat(cookies).as(cookies).contains("XSRF-TOKEN=");   // SameSite is checked on the real cookies in BffBrowserIT (the mock response does not render it)
         assertThat(cookies).as("the CSRF cookie must be readable by the page script (that is how Angular echoes it)").doesNotContain("XSRF-TOKEN=;").doesNotContainIgnoringCase("HttpOnly");
     }
 
@@ -186,7 +186,7 @@ class BffChainTest {
         String ticket = body.substring(body.indexOf("ticket=") + 7, body.indexOf('"', body.indexOf("ticket=")));
         var hop = run(getB("/bff/logout/central").param("ticket", ticket)).getResponse();
         assertThat(hop.getStatus()).isEqualTo(302);
-        assertThat(hop.getHeader("Location")).startsWith("https://auth.uagp.test:9000/connect/logout?id_token_hint=id-token-value").contains("post_logout_redirect_uri=");
+        assertThat(hop.getHeader("Location")).startsWith("http://auth.uagp.localhost:9100/connect/logout?id_token_hint=id-token-value").contains("post_logout_redirect_uri=");
         assertThat(run(getB("/bff/logout/central").param("ticket", ticket)).getResponse().getHeader("Location")).as("single use").isEqualTo("/");
         assertThat(run(getB("/bff/logout/central").param("ticket", "forged")).getResponse().getHeader("Location")).isEqualTo("/");
     }
@@ -194,7 +194,7 @@ class BffChainTest {
     @Test
     void loginStartsServerSideAuthorizationCodeWithPkceAndNoSecretAndOnlyTheKnownProviderHint() throws Exception {
         String location = run(getB("/oauth2/authorization/uagp")).getResponse().getHeader("Location");
-        assertThat(location).startsWith("https://auth.uagp.test:9000/oauth2/authorize?").contains("response_type=code").contains("client_id=gateway-bff")
+        assertThat(location).startsWith("http://auth.uagp.localhost:9100/oauth2/authorize?").contains("response_type=code").contains("client_id=gateway-bff")
                 .contains("code_challenge_method=S256").contains("code_challenge=").contains("state=").contains("nonce=").doesNotContain("client_secret").doesNotContain("test-only-secret").doesNotContain("idp=");
         assertThat(run(getB("/oauth2/authorization/uagp").param("idp", "keycloak")).getResponse().getHeader("Location")).contains("idp=keycloak");
         assertThat(run(getB("/oauth2/authorization/uagp").param("idp", "evil-provider")).getResponse().getHeader("Location")).doesNotContain("idp=");

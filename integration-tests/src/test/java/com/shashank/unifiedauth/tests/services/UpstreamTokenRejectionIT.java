@@ -8,29 +8,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
-import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.Playwright;
 import com.shashank.unifiedauth.tests.support.Exchange;
 import com.shashank.unifiedauth.tests.support.Gateway;
 import com.shashank.unifiedauth.tests.support.OAuthTestClient;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.KeyStore;
-import java.security.MessageDigest;
-import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,21 +30,14 @@ import org.junit.jupiter.api.Test;
 @Tag("browser")
 class UpstreamTokenRejectionIT {
 
-    static final String KC = "https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect";
-    static final String CALLBACK = "https://auth.uagp.test:9000/login/oauth2/code/keycloak";
-    static Playwright playwright; static Browser browser;
+    static final String KC = "http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect";
+    static final String CALLBACK = "http://auth.uagp.localhost:9100/login/oauth2/code/keycloak";
+    static Browser browser;
 
     @BeforeAll
-    static void start() throws Exception {
-        KeyStore ks = KeyStore.getInstance("PKCS12");
-        try (InputStream in = Files.newInputStream(Path.of(System.getenv().getOrDefault("TRUSTSTORE", "/certs/truststore-server-ca.p12")))) { ks.load(in, env("KEYSTORE_PASSWORD").toCharArray()); }
-        List<String> pins = new ArrayList<>();
-        for (String a : Collections.list(ks.aliases())) pins.add(Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(((X509Certificate) ks.getCertificate(a)).getPublicKey().getEncoded())));
-        playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true).setArgs(List.of("--ignore-certificate-errors-spki-list=" + String.join(",", pins), "--no-sandbox")));
+    static void start() {
+        browser = com.shashank.unifiedauth.tests.browser.support.Browsers.browser();
     }
-
-    @AfterAll static void stop() { if (browser != null) browser.close(); if (playwright != null) playwright.close(); }
 
     /** @return {access_token, id_token} issued by Keycloak itself */
     static String[] keycloakTokens() throws Exception {
@@ -84,7 +64,7 @@ class UpstreamTokenRejectionIT {
     }
 
     HttpResponse<String> service(String path, String token) throws Exception {
-        return Exchange.tomcatClient("api-gateway.p12").send(HttpRequest.newBuilder(URI.create("https://tomcat.uagp.internal:8443" + path)).header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
+        return Exchange.tomcatClient().send(HttpRequest.newBuilder(URI.create("http://tomcat.uagp.internal:8082" + path)).header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
@@ -104,7 +84,7 @@ class UpstreamTokenRejectionIT {
             }
         }
         // the upstream token is also useless as an exchange subject
-        var asClient = Exchange.as("api-gateway.p12");
+        var asClient = Exchange.as("api-gateway");
         assertThat(Exchange.error(Exchange.exchange(asClient, "api-gateway", kc[0], "service-a", "project:read"))).isEqualTo("invalid_request");
         assertThat(Exchange.error(Exchange.exchange(asClient, "api-gateway", kc[1], "service-a", "project:read"))).isEqualTo("invalid_request");
     }

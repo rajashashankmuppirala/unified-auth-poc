@@ -9,7 +9,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * {@code toString} omits scopes' source token and any credential.
  */
 public record PlatformPrincipal(String id, Type type, String clientId, String actor, Set<String> scopes, List<String> roles, String audience,
-                                String authMethod, String sourceType, String sourceRef, boolean certificateBound) {
+                                String authMethod, String sourceType, String sourceRef) {
 
     public enum Type { USER, MACHINE }
 
@@ -27,7 +27,7 @@ public record PlatformPrincipal(String id, Type type, String clientId, String ac
         List<String> roles = jwt.getClaimAsStringList("roles");
         return new PlatformPrincipal(jwt.getSubject(), type, jwt.getClaimAsString("client_id"), actor, scope == null ? Set.of() : Set.copyOf(scope),
                 roles == null ? List.of() : List.copyOf(roles), jwt.getAudience().get(0), jwt.getClaimAsString("auth_method"), jwt.getClaimAsString("source_type"),
-                jwt.getClaimAsString("source_ref"), jwt.getClaim("cnf") != null);
+                jwt.getClaimAsString("source_ref"));
     }
 
     @Override

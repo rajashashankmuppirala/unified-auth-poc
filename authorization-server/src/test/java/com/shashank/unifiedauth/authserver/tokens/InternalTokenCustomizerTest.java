@@ -30,7 +30,7 @@ class InternalTokenCustomizerTest {
     static final Instant EXP = Instant.parse("2026-12-09T12:02:00Z");
     final InternalTokenCustomizer customizer = new InternalTokenCustomizer(new ExchangeProperties(List.of(), List.of(new ExchangeProperties.MachineCall("service-a", "service-b", List.of("report:system"))), 120));
     final RegisteredClient gateway = RegisteredClient.withId("g").clientId("api-gateway").clientAuthenticationMethod(ClientAuthenticationMethod.TLS_CLIENT_AUTH).authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE).scope("x").build();
-    final RegisteredClient serviceA = RegisteredClient.withId("a").clientId("service-a").clientAuthenticationMethod(ClientAuthenticationMethod.TLS_CLIENT_AUTH).authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS).scope("report:system").build();
+    final RegisteredClient serviceA = RegisteredClient.withId("a").clientId("service-a").clientAuthenticationMethod(ClientAuthenticationMethod.TLS_CLIENT_AUTH).authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS).authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE).scope("report:system").build();
 
     JwtEncodingContext exchange(ResolvedSubject s, String aud, Set<String> scopes) {
         var decision = new ExchangeDecision(aud, scopes, s, "api-gateway", EXP);

@@ -15,7 +15,7 @@ class ExchangeAuthenticationConverterTest {
 
     static final String GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
     static final String AT = ExchangeAuthenticationConverter.ACCESS_TOKEN_TYPE;
-    final ListenerGuard guard = new ListenerGuard(new ListenerProperties(9443, false, null, null, null, "auth-private", "auth.uagp.internal", null));
+    final ListenerGuard guard = new ListenerGuard(new ListenerProperties(9443, false, null));
     final ExchangeAuthenticationConverter converter = new ExchangeAuthenticationConverter(guard, true);
 
     @org.junit.jupiter.api.BeforeEach

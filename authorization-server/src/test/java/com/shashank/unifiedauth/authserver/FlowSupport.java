@@ -5,21 +5,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import java.math.BigInteger;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.util.Base64;
-import java.util.Date;
 import java.util.Map;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
-import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,10 +19,10 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.ObjectMapper;
 
-/** Real-flow helpers for in-process tests: sign-in, PKCE, tokens, listener marking, workload certificates. No token is mocked. */
+/** Real-flow helpers for in-process tests: sign-in, PKCE, tokens, listener marking. No token is mocked. */
 final class FlowSupport {
 
-    static final String REDIRECT = "https://app-a.uagp.test:8443/callback";
+    static final String REDIRECT = "http://app-a.uagp.localhost:8080/callback";
     static final ObjectMapper JSON = new ObjectMapper();
     private final MockMvc mvc;
 
@@ -45,53 +36,13 @@ final class FlowSupport {
     static String challenge(String v) throws Exception { return b64(MessageDigest.getInstance("SHA-256").digest(v.getBytes(StandardCharsets.US_ASCII))); }
     static String basic(String id, String secret) { return "Basic " + Base64.getEncoder().encodeToString((id + ":" + secret).getBytes(StandardCharsets.UTF_8)); }
 
-    /** a request that arrived on the private listener, optionally presenting a workload certificate */
-    static RequestPostProcessor privateListener(X509Certificate cert) {
-        return req -> {
-            req.setLocalPort(9443);
-            req.setSecure(true);
-            req.setScheme("https");
-            if (cert != null) req.setAttribute("jakarta.servlet.request.X509Certificate", chain(cert));
-            return req;
-        };
+    /** a request that arrived on the private listener */
+    static RequestPostProcessor privateListener() {
+        return req -> { req.setLocalPort(9101); return req; };
     }
 
-    static RequestPostProcessor publicListener(X509Certificate cert) {
-        return req -> {
-            req.setLocalPort(9000);
-            req.setSecure(true);
-            req.setScheme("https");
-            if (cert != null) req.setAttribute("jakarta.servlet.request.X509Certificate", chain(cert));
-            return req;
-        };
-    }
-
-    private static KeyPair caKeys;
-    private static X500Name caName;
-    private static X509Certificate caCert;
-
-    /** leaf then CA, as a real TLS client presents it; a chain of length 1 is classified as self-signed by the framework */
-    private static X509Certificate[] chain(X509Certificate leaf) { return new X509Certificate[] {leaf, caCert}; }
-
-    /**
-     * A certificate with subject "CN=&lt;id&gt;,OU=workload,O=uagp" signed by a throwaway test CA. It must be CA-signed: the framework treats a
-     * self-signed certificate as self_signed_tls_client_auth, which the registered clients do not use. Chain trust is the connector's job (spike 1).
-     */
-    static synchronized X509Certificate workloadCertificate(String clientId) throws Exception {
-        if (caKeys == null) {
-            KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048);
-            caKeys = g.generateKeyPair();
-            caName = new X500Name("O=uagp,CN=test-workload-ca");
-            Date f = new Date(System.currentTimeMillis() - 60_000L), t = new Date(System.currentTimeMillis() + 86_400_000L);
-            caCert = new JcaX509CertificateConverter().getCertificate(new JcaX509v3CertificateBuilder(caName, BigInteger.ONE, f, t, caName, caKeys.getPublic()).build(new JcaContentSignerBuilder("SHA256withRSA").build(caKeys.getPrivate())));
-        }
-        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048);
-        KeyPair kp = g.generateKeyPair();
-        // BouncyCastle encodes the text in the opposite order from keytool; this yields "CN=<id>,OU=workload,O=uagp" from getName(), like the real certificates
-        X500Name subject = new X500Name("O=uagp,OU=workload,CN=" + clientId);
-        Date from = new Date(System.currentTimeMillis() - 60_000L), to = new Date(System.currentTimeMillis() + 86_400_000L);
-        return new JcaX509CertificateConverter().getCertificate(new JcaX509v3CertificateBuilder(caName, new BigInteger(64, new SecureRandom()), from, to, subject, kp.getPublic())
-                .build(new JcaContentSignerBuilder("SHA256withRSA").build(caKeys.getPrivate())));
+    static RequestPostProcessor publicListener() {
+        return req -> { req.setLocalPort(9100); return req; };
     }
 
     MockHttpSession login(String user, String password) throws Exception {

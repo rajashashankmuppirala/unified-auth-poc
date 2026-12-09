@@ -28,7 +28,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 
 /**
  * RFC 8693 exchange (T055). Replaces the built-in provider and reuses the framework's own token generator, so default customizers
- * (such as certificate confirmation) still apply. Order of checks follows matrices.md: client, grant, subject resolves and is active,
+ * still apply. Order of checks follows matrices.md: client, grant, subject resolves and is active,
  * classification, audience, principal enabled, source not revoked, policy intersection, lifetime = min(now + ttl, subject expiry).
  */
 public class ExchangeAuthenticationProvider implements AuthenticationProvider {

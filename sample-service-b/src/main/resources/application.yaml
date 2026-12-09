@@ -15,14 +15,7 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true      # a caller cannot smuggle ownerId or any other field into an input
-  ssl:
-    bundle:
-      jks:
-        keyserver:                           # trusts the SERVER CA only, hostname verification on; the connector's workload-CA trust is separate
-          truststore:
-            location: file:${UAGP_CERTS_DIR:/certs}/truststore-server-ca.p12
-            password: ${KEYSTORE_PASSWORD:}
-            type: PKCS12
+
 management:
   endpoints:
     web:
@@ -32,15 +25,11 @@ management:
 platform:
   security:
     role: service
-    ssl-bundle: keyserver
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: http://auth.uagp.localhost:9100
+    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
     audience: service-b
     allowed-callers: [api-gateway, service-a]
     own-scopes: [report:read, report:generate, report:admin, report:system]
-    workloads:
-      api-gateway: "CN=api-gateway,OU=workload,O=uagp"
-      service-a: "CN=service-a,OU=workload,O=uagp"
 
 logging:
   pattern:

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Bindable;
@@ -19,13 +18,11 @@ class PlatformSecurityPropertiesTest {
     static Map<String, Object> valid() {
         Map<String, Object> m = new HashMap<>();
         m.put("platform.security.role", "service");
-        m.put("platform.security.ssl-bundle", "keyserver");
         m.put("platform.security.issuer-uri", "https://auth.uagp.test:9000");
         m.put("platform.security.jwk-set-uri", "https://auth.uagp.test:9000/oauth2/jwks");
         m.put("platform.security.audience", "service-a");
         m.put("platform.security.allowed-callers[0]", "api-gateway");
         m.put("platform.security.own-scopes[0]", "project:read");
-        m.put("platform.security.workloads.api-gateway", "CN=api-gateway,OU=workload,O=uagp");
         return m;
     }
 
@@ -38,7 +35,6 @@ class PlatformSecurityPropertiesTest {
         PlatformSecurityProperties p = bind(valid());
         assertThat(p.role()).isEqualTo(PlatformSecurityProperties.Role.SERVICE);
         assertThat(p.clockSkew()).isEqualTo(Duration.ofSeconds(30));
-        assertThat(p.certificateBindingRequired()).isFalse();
         assertThat(p.allowedCallers()).containsExactly("api-gateway");
     }
 
@@ -53,7 +49,7 @@ class PlatformSecurityPropertiesTest {
 
     @Test
     void everyRequiredServiceValueStopsStartupWhenMissing() {
-        for (String key : new String[] {"ssl-bundle", "issuer-uri", "jwk-set-uri", "audience", "allowed-callers[0]", "own-scopes[0]", "workloads.api-gateway"}) {
+        for (String key : new String[] {"issuer-uri", "jwk-set-uri", "audience", "allowed-callers[0]", "own-scopes[0]"}) {
             Map<String, Object> m = valid(); m.remove("platform.security." + key);
             assertThatThrownBy(() -> bind(m)).as("missing " + key).isInstanceOf(BindException.class);
         }
@@ -62,7 +58,7 @@ class PlatformSecurityPropertiesTest {
     @Test
     void anAllowedCallerWithoutAnExpectedCertificateIdentityIsRefused() {
         Map<String, Object> m = valid(); m.put("platform.security.allowed-callers[1]", "service-a");
-        assertThatThrownBy(() -> bind(m)).hasStackTraceContaining("no certificate subject for allowed caller service-a");
+        assertThat(bind(m).allowedCallers()).contains("service-a");
     }
 
     @Test

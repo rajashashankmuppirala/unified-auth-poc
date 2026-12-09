@@ -5,7 +5,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.nimbusds.jose.JWSObject;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.SignedJWT;
@@ -34,8 +33,8 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class AuthorizationServerFlowTest {
 
-    static final String ISSUER = "https://auth.uagp.test:9000";
-    static final String REDIRECT = "https://app-a.uagp.test:8443/callback";
+    static final String ISSUER = "http://auth.uagp.localhost:9100";
+    static final String REDIRECT = "http://app-a.uagp.localhost:8080/callback";
     @Autowired MockMvc mvc;
     final ObjectMapper json = new ObjectMapper();
 
@@ -250,7 +249,7 @@ class AuthorizationServerFlowTest {
         String at = accessTokenFor("alice", "test-only-alice-pw", "openid project:read");
         MvcResult r = mvc.perform(post("/oauth2/revoke").param("client_id", "spa-app-a").param("token", at)).andReturn();
         assertThat(r.getResponse().getStatus()).isEqualTo(200);
-        MvcResult after = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult after = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener())).andReturn();
         assertThat(map(after.getResponse().getContentAsString())).containsEntry("active", false);
     }
 
@@ -258,7 +257,7 @@ class AuthorizationServerFlowTest {
     void aPublicClientCannotRevokeAnotherClientsToken() throws Exception {
         String at = accessTokenFor("alice", "test-only-alice-pw", "openid report:read");
         mvc.perform(post("/oauth2/revoke").param("client_id", "spa-app-b").param("token", at)).andReturn();
-        MvcResult still = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult still = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener())).andReturn();
         assertThat(map(still.getResponse().getContentAsString())).as("another client's revoke is a no-op").containsEntry("active", true);
     }
 
@@ -274,10 +273,10 @@ class AuthorizationServerFlowTest {
         String at = accessTokenFor("alice", "test-only-alice-pw", "openid project:read");
         assertThat(mvc.perform(post("/oauth2/introspect").param("token", at)).andReturn().getResponse().getStatus()).isEqualTo(401);
         assertThat(mvc.perform(post("/oauth2/introspect").param("client_id", "spa-app-a").param("token", at)).andReturn().getResponse().getStatus()).as("public clients may not introspect").isEqualTo(401);
-        MvcResult ok = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult ok = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", at).with(FlowSupport.privateListener())).andReturn();
         Map<String, Object> body = map(ok.getResponse().getContentAsString());
         assertThat(body).containsEntry("active", true).containsEntry("client_id", "spa-app-a").containsEntry("sub", "usr_00000000-0000-0000-0000-000000000001");
-        MvcResult garbage = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", "not-a-token").with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult garbage = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", "not-a-token").with(FlowSupport.privateListener())).andReturn();
         assertThat(map(garbage.getResponse().getContentAsString())).containsEntry("active", false);
     }
 
@@ -285,7 +284,7 @@ class AuthorizationServerFlowTest {
     void onlyAnAllowListedClientMayIntrospectAndOthersLearnNothing() throws Exception {
         String at = accessTokenFor("alice", "test-only-alice-pw", "openid project:read");
         String automation = basic("external-automation-client", "test-only-automation-secret");
-        MvcResult r = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, automation).param("token", at).with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult r = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, automation).param("token", at).with(FlowSupport.privateListener())).andReturn();
         assertThat(r.getResponse().getStatus()).isGreaterThanOrEqualTo(400);
         assertThat(r.getResponse().getContentAsString()).contains("unauthorized_client").doesNotContain("\"active\"").doesNotContain("usr_");
     }
@@ -317,8 +316,8 @@ class AuthorizationServerFlowTest {
     @Test
     void corsAllowsOnlyTheConfiguredOriginsOnPublicEndpoints() throws Exception {
         MvcResult good = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/oauth2/token")
-                .header("Origin", "https://app-a.uagp.test:8443").header("Access-Control-Request-Method", "POST")).andReturn();
-        assertThat(good.getResponse().getHeader("Access-Control-Allow-Origin")).isEqualTo("https://app-a.uagp.test:8443");
+                .header("Origin", "http://app-a.uagp.localhost:8080").header("Access-Control-Request-Method", "POST")).andReturn();
+        assertThat(good.getResponse().getHeader("Access-Control-Allow-Origin")).isEqualTo("http://app-a.uagp.localhost:8080");
         MvcResult bad = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/oauth2/token")
                 .header("Origin", "https://evil.example").header("Access-Control-Request-Method", "POST")).andReturn();
         assertThat(bad.getResponse().getHeader("Access-Control-Allow-Origin")).isNull();

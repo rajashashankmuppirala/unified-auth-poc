@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ApiClient, FlowLog, FlowVisualComponent, describeError } from 'shared';
 
-interface DemoContext { requestId: string; mechanism: string; principalId: string; principalType: string; scopes: string[]; audience: string; actor: string | null; certificateBound: boolean; }
+interface DemoContext { requestId: string; mechanism: string; principalId: string; principalType: string; scopes: string[]; audience: string; actor: string | null; }
 
 /** What the service saw, in sanitized form (FR-052). The browser holds only the external token; the internal token is never visible here. */
 @Component({

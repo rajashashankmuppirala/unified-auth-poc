@@ -6,9 +6,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -62,13 +59,13 @@ public class ClientRegistrationSeeder implements org.springframework.beans.facto
                 encodedSecret = existing != null && existing.getClientSecret() != null && encoder.matches(raw, existing.getClientSecret())
                         ? existing.getClientSecret() : encoder.encode(raw);
             }
-            repository.save(toRegisteredClient(clientId, c, encodedSecret, props.certificateBinding().enabled()));
+            repository.save(toRegisteredClient(clientId, c, encodedSecret));
         }
         log.info("Registered {} OAuth clients", props.clients().size());
     }
 
     /** Pure conversion, used by the matrix test as well. */
-    public static RegisteredClient toRegisteredClient(String clientId, UagpProperties.Client c, String encodedSecret, boolean bindingOn) {
+    public static RegisteredClient toRegisteredClient(String clientId, UagpProperties.Client c, String encodedSecret) {
         RegisteredClient.Builder b = RegisteredClient.withId(clientId).clientId(clientId).clientName(c.name() == null ? clientId : c.name());
         b.clientAuthenticationMethod(method(c.authMethod()));
         if (encodedSecret != null) b.clientSecret(encodedSecret);
@@ -77,11 +74,9 @@ public class ClientRegistrationSeeder implements org.springframework.beans.facto
         c.postLogoutRedirectUris().forEach(b::postLogoutRedirectUri);
         c.scopes().forEach(b::scope);
         ClientSettings.Builder cs = ClientSettings.builder().requireProofKey(c.requireProofKey()).requireAuthorizationConsent(false);
-        if (c.subjectDn() != null) cs.x509CertificateSubjectDN(c.subjectDn());
         TokenSettings.Builder ts = TokenSettings.builder().accessTokenFormat(OAuth2TokenFormat.SELF_CONTAINED)
                 .accessTokenTimeToLive(c.accessTokenTtl() == null ? Duration.ofSeconds(300) : c.accessTokenTtl())
-                .reuseRefreshTokens(false).authorizationCodeTimeToLive(Duration.ofSeconds(60))
-                .x509CertificateBoundAccessTokens(bindingOn && c.bindable());
+                .reuseRefreshTokens(false).authorizationCodeTimeToLive(Duration.ofSeconds(60));
         if (c.refreshTokenTtl() != null) ts.refreshTokenTimeToLive(c.refreshTokenTtl());
         return b.clientSettings(cs.build()).tokenSettings(ts.build()).build();
     }
@@ -90,7 +85,6 @@ public class ClientRegistrationSeeder implements org.springframework.beans.facto
         return switch (m) {
             case "none" -> ClientAuthenticationMethod.NONE;
             case "client_secret_basic" -> ClientAuthenticationMethod.CLIENT_SECRET_BASIC;
-            case "tls_client_auth" -> ClientAuthenticationMethod.TLS_CLIENT_AUTH;
             default -> throw new IllegalArgumentException("Unsupported client authentication method: " + m);
         };
     }

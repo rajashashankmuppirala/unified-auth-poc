@@ -26,8 +26,8 @@ class ProjectDataTest {
     @Autowired DataSource dataSource;
     final ProjectAccessPolicy policy = new ProjectAccessPolicy();
 
-    static PlatformPrincipal user(String id, String... roles) { return new PlatformPrincipal(id, PlatformPrincipal.Type.USER, "api-gateway", "api-gateway", Set.of(), List.of(roles), "service-a", "interactive", "oauth", "x", false); }
-    static PlatformPrincipal machine() { return new PlatformPrincipal("external-automation-client", PlatformPrincipal.Type.MACHINE, "api-gateway", "api-gateway", Set.of(), List.of(), "service-a", "client_credentials", "oauth", "x", false); }
+    static PlatformPrincipal user(String id, String... roles) { return new PlatformPrincipal(id, PlatformPrincipal.Type.USER, "api-gateway", "api-gateway", Set.of(), List.of(roles), "service-a", "interactive", "oauth", "x"); }
+    static PlatformPrincipal machine() { return new PlatformPrincipal("external-automation-client", PlatformPrincipal.Type.MACHINE, "api-gateway", "api-gateway", Set.of(), List.of(), "service-a", "client_credentials", "oauth", "x"); }
 
     @Test
     void theFixturesExistWithTheSeededOwners() {

@@ -2,7 +2,6 @@ package com.shashank.unifiedauth.tests.delegation;
 
 import static com.shashank.unifiedauth.tests.delegation.DelegationSupport.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.shashank.unifiedauth.tests.support.Exchange;
 import com.shashank.unifiedauth.tests.support.Gateway;
@@ -46,7 +45,7 @@ class DelegationIT {
         assertThat(act.get("act")).as("the Gateway is the previous one").isEqualTo(Map.of("sub", "api-gateway"));
         assertThat(c.getStringListClaim("roles")).containsExactly("USER");
         assertThat(c.getExpirationTime().toInstant().getEpochSecond()).as("never outlives the token it came from").isLessThanOrEqualTo(sourceExp);
-        if (c.getClaim("cnf") != null) assertThat(((Map<?, ?>) c.getClaim("cnf")).get("x5t#S256")).as("bound mode: bound to Service A's certificate, the one that asked").isNotNull();
+        assertThat(c.getClaim("cnf")).isNull();
         assertThat(delegated).isNotEqualTo(internalA);
     }
 
@@ -96,8 +95,8 @@ class DelegationIT {
         String internalB = Exchange.internalToken(alice, "service-b", "report:read");
         String delegated = delegatedToken(internalA, "report:read");
 
-        assertThat(Exchange.error(Exchange.exchange(Exchange.as("service-b.p12"), "service-b", internalB, "service-a", "project:read"))).as("B to A").isEqualTo("unauthorized_client");
-        var gatewayDelegates = Exchange.exchange(Exchange.as("api-gateway.p12"), "api-gateway", internalA, "service-b", "report:read");
+        assertThat(Exchange.error(Exchange.exchange(Exchange.as("service-b"), "service-b", internalB, "service-a", "project:read"))).as("Service B has no OAuth client registration").isEqualTo("invalid_client");
+        var gatewayDelegates = Exchange.exchange(Exchange.as("api-gateway"), "api-gateway", internalA, "service-b", "report:read");
         assertThat(gatewayDelegates.status()).as("the Gateway exchanges only external tokens and PATs").isEqualTo(400);
         assertThat(Exchange.error(delegate(internalB, "report:read"))).as("a token not addressed to the caller").isEqualTo("invalid_target");
         var again = delegate(delegated, "report:read");
@@ -106,9 +105,9 @@ class DelegationIT {
         assertThat(Exchange.exchange(serviceA(), "service-a", internalA, "service-a", "project:read").status()).as("A to A").isEqualTo(400);
         assertThat(Exchange.exchange(serviceA(), "service-a", internalA, "identity-api", "pat:manage").status()).as("A to the identity API").isEqualTo(400);
         assertThat(Exchange.exchange(serviceA(), "service-a", alice, "service-b", "report:read").status()).as("an external token is not a delegation subject").isEqualTo(400);
-        assertThat(Exchange.exchange(Exchange.as("intruder.p12"), "service-a", internalA, "service-b", "report:read").status()).as("a trusted but unregistered certificate claiming to be service-a").isIn(400, 401);
-        assertThat(Exchange.exchange(Exchange.as("api-gateway.p12"), "service-a", internalA, "service-b", "report:read").status()).as("the Gateway's certificate claiming to be service-a").isIn(400, 401);
-        assertThatThrownBy(() -> Exchange.exchange(new OAuthTestClient(), "service-a", internalA, "service-b", "report:read")).as("no certificate at all: the TLS handshake itself fails").isInstanceOf(Exception.class);
+        assertThat(Exchange.exchange(Exchange.as("intruder"), "service-a", internalA, "service-b", "report:read").status()).as("an unregistered client claiming to be service-a").isIn(400, 401);
+        assertThat(Exchange.exchange(Exchange.as("api-gateway"), "service-a", internalA, "service-b", "report:read").status()).as("Gateway credentials claiming to be Service A").isIn(400, 401);
+        assertThat(Exchange.exchange(new OAuthTestClient(), "service-a", internalA, "service-b", "report:read").status()).as("missing client secret").isEqualTo(401);
         String tampered = internalA.substring(0, internalA.length() - 4) + (internalA.endsWith("AAAA") ? "BBBB" : "AAAA");
         assertThat(delegate(tampered, "report:read").status()).isEqualTo(400);
         assertThat(delegate("not-a-token", "report:read").status()).isEqualTo(400);
@@ -169,10 +168,10 @@ class DelegationIT {
         String reportOnly = Exchange.internalToken(alice, "service-a", "report:read report:generate");      // a token for Service A that holds ONLY delegable scopes
         assertThat(claims(reportOnly).getStringListClaim("scope")).containsExactlyInAnyOrder("report:read", "report:generate");
         for (String path : new String[] {"/service-a/api/projects", "/service-a/api/demo/context"}) {
-            assertThat(service("api-gateway.p12", "GET", path, reportOnly, null).statusCode()).as(path + ": report scopes are not Service A's authority").isEqualTo(403);
+            assertThat(service("GET", path, reportOnly, null).statusCode()).as(path + ": report scopes are not Service A's authority").isEqualTo(403);
         }
-        assertThat(service("api-gateway.p12", "POST", "/service-a/api/projects/prj-alice-1/generate-report", reportOnly, "{}").statusCode()).as("nor does it open the delegated operation").isEqualTo(403);
+        assertThat(service("POST", "/service-a/api/projects/prj-alice-1/generate-report", reportOnly, "{}").statusCode()).as("nor does it open the delegated operation").isEqualTo(403);
         String projectToken = internalForA(alice);
-        assertThat(service("api-gateway.p12", "GET", "/service-a/api/projects", projectToken, null).statusCode()).as("control: the same person with a project scope").isEqualTo(200);
+        assertThat(service("GET", "/service-a/api/projects", projectToken, null).statusCode()).as("control: the same person with a project scope").isEqualTo(200);
     }
 }

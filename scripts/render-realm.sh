@@ -17,6 +17,6 @@ missing = sorted(set(re.findall(r'@@([A-Z0-9_]+)@@', tpl)) - set(k for k, v in e
 if missing: sys.exit('missing values in .env: ' + ', '.join(missing))
 out = re.sub(r'@@([A-Z0-9_]+)@@', lambda m: env[m.group(1)], tpl)
 json.loads(out)  # must stay valid JSON
-open('infrastructure/identity-provider/out/uagp-realm.json', 'w').write(out)
-print('realm rendered: infrastructure/identity-provider/out/uagp-realm.json')
+open('infrastructure/identity-provider/out/uagp-http-realm.json', 'w').write(out)
+print('realm rendered: infrastructure/identity-provider/out/uagp-http-realm.json')
 PY

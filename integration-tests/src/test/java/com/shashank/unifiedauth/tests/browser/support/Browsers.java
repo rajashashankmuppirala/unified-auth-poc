@@ -1,26 +1,14 @@
 package com.shashank.unifiedauth.tests.browser.support;
 
-import static com.shashank.unifiedauth.tests.support.OAuthTestClient.env;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Playwright;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.KeyStore;
-import java.security.MessageDigest;
-import java.security.cert.X509Certificate;
 import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collections;
 import java.util.List;
 
-/**
- * One headless Chromium for the browser suite (T125). The browser trusts the development server CA ONLY by pinning that CA's public-key hash
- * ({@code --ignore-certificate-errors-spki-list}); certificate errors are never blanket-ignored, so a wrong certificate still fails a test.
- */
+/** One Chromium instance with local demo hostnames mapped to their container addresses. */
 public final class Browsers {
 
     private static Playwright playwright;
@@ -28,22 +16,20 @@ public final class Browsers {
 
     private Browsers() { }
 
-    static String caSpkiHash() throws Exception {
-        KeyStore ks = KeyStore.getInstance("PKCS12");
-        try (InputStream in = Files.newInputStream(Path.of(System.getenv().getOrDefault("TRUSTSTORE", "/certs/truststore-server-ca.p12")))) { ks.load(in, env("KEYSTORE_PASSWORD").toCharArray()); }
-        List<String> pins = new ArrayList<>();
-        for (String alias : Collections.list(ks.aliases())) {
-            X509Certificate cert = (X509Certificate) ks.getCertificate(alias);
-            pins.add(Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(cert.getPublicKey().getEncoded())));
+    private static String hostResolverRules() throws java.net.UnknownHostException {
+        List<String> rules = new ArrayList<>();
+        for (String host : List.of("app-a", "app-b", "bff", "auth", "idp")) {
+            String name = host + ".uagp.localhost";
+            rules.add("MAP " + name + " " + java.net.InetAddress.getByName(name).getHostAddress());
         }
-        return String.join(",", pins);
+        return "--host-resolver-rules=" + String.join(", ", rules);
     }
 
     public static synchronized Browser browser() {
         if (browser == null) {
             try {
                 playwright = Playwright.create();
-                browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true).setArgs(List.of("--ignore-certificate-errors-spki-list=" + caSpkiHash(), "--no-sandbox")));
+                browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true).setArgs(List.of(hostResolverRules(), "--no-sandbox")));
             } catch (Exception e) {
                 throw new IllegalStateException("could not start the browser: " + e.getMessage(), e);
             }

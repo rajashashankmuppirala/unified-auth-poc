@@ -24,8 +24,8 @@ class ReportDataTest {
     @Autowired JdbcClient jdbc;
     final ReportAccessPolicy policy = new ReportAccessPolicy();
 
-    static PlatformPrincipal user(String id, String... roles) { return new PlatformPrincipal(id, PlatformPrincipal.Type.USER, "api-gateway", "api-gateway", Set.of(), List.of(roles), "service-b", "interactive", "oauth", "x", false); }
-    static PlatformPrincipal machine() { return new PlatformPrincipal("external-automation-client", PlatformPrincipal.Type.MACHINE, "api-gateway", "api-gateway", Set.of(), List.of(), "service-b", "client_credentials", "oauth", "x", false); }
+    static PlatformPrincipal user(String id, String... roles) { return new PlatformPrincipal(id, PlatformPrincipal.Type.USER, "api-gateway", "api-gateway", Set.of(), List.of(roles), "service-b", "interactive", "oauth", "x"); }
+    static PlatformPrincipal machine() { return new PlatformPrincipal("external-automation-client", PlatformPrincipal.Type.MACHINE, "api-gateway", "api-gateway", Set.of(), List.of(), "service-b", "client_credentials", "oauth", "x"); }
 
     @Test
     void fixturesReferenceProjectsByValueWithTheSeededOwners() {

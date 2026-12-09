@@ -3,7 +3,7 @@
 source "$(dirname "$0")/demo-lib.sh"
 say "1. client_credentials token for external-automation-client (report:read), from the Authorization Server"
 T=$(machine_token); echo "access token: $(short "$T")"
-say "2. GET /api/reports through the Gateway (it exchanges the token for a Service B token over mutual TLS)"
+say "2. GET /api/reports through the Gateway (it exchanges the token for a Service B token)"
 gw_curl -i -H "Authorization: Bearer $T" "$GW/api/reports" | grep -iE '^(HTTP|x-uagp-exchange|x-request-id|content-type)|^\[' | tr -d '\r'
 gw_curl -H "Authorization: Bearer $T" "$GW/api/reports" | python3 -c "import sys,json; print('visible report ids:', [r['id'] for r in json.load(sys.stdin)])"
 say "3. a private report is invisible to a machine (404), a write is refused (403), Service A is out of scope (403)"

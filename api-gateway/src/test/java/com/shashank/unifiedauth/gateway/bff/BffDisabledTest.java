@@ -29,7 +29,7 @@ class BffDisabledTest {
         assertThat(context.getBeansOfType(BffSessionController.class)).isEmpty();
         assertThat(context.getBeanNamesForType(org.springframework.security.oauth2.client.registration.ClientRegistrationRepository.class)).isEmpty();
         for (String path : new String[] {"/bff/session", "/oauth2/authorization/uagp", "/login/oauth2/code/uagp", "/ui-api/projects"}) {
-            var r = mvc.perform(get(path).with(x -> { x.setServerName("bff.uagp.test"); return x; })).andReturn().getResponse();
+            var r = mvc.perform(get(path).with(x -> { x.setServerName("bff.uagp.localhost"); return x; })).andReturn().getResponse();
             assertThat(r.getStatus()).as(path).isIn(404, 403);
             assertThat(r.getHeader("Location")).as(path).isNull();
         }

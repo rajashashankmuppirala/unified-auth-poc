@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
-as=uagp-authorization-server-1
+as=uagp-http-authorization-server-1
 status=0
 run() { # $1 = test group
   echo "--- tests tagged $1"
@@ -38,7 +38,7 @@ docker compose unpause authorization-server >/dev/null; wait_healthy "$as"
 echo "=== Authorization Server STOPPED and Gateway RESTARTED (no cached keys)"
 docker compose stop authorization-server >/dev/null
 docker compose restart api-gateway >/dev/null
-for _ in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' uagp-api-gateway-1)" = healthy ] && break; sleep 2; done
+for _ in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' uagp-http-api-gateway-1)" = healthy ] && break; sleep 2; done
 run outage-cold
 docker compose start authorization-server >/dev/null; wait_healthy "$as"
 

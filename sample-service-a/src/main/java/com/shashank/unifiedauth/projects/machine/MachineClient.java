@@ -7,7 +7,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 /**
- * Service A acting as ITSELF (T140, FR-039, UC-19, G-09): OAuth2 client credentials over mutual TLS, scope {@code report:system} only. The token has subject
+ * Service A acting as ITSELF (T140, FR-039, UC-19, G-09): OAuth2 client credentials on the private listener, scope {@code report:system} only. The token has subject
  * {@code service-a}, no actor and no user; no user identity is ever passed to this client, by construction (no parameter accepts one).
  */
 @Component

@@ -45,10 +45,10 @@ class MachineCallIT {
         } else {
             assertThat(impersonate.status()).isEqualTo(400);
         }
-        assertThat(Exchange.as("service-b.p12").post(Exchange.PRIVATE + "/oauth2/token", java.util.Map.of("grant_type", "client_credentials", "client_id", "service-b", "scope", "report:system")).status())
-                .as("service-b has no machine-call entry").isEqualTo(400);
-        assertThat(Exchange.as("intruder.p12").post(Exchange.PRIVATE + "/oauth2/token", java.util.Map.of("grant_type", "client_credentials", "client_id", "service-a", "scope", "report:system")).status())
-                .as("another certificate cannot be service-a").isIn(400, 401);
+        assertThat(Exchange.as("service-b").post(Exchange.PRIVATE + "/oauth2/token", java.util.Map.of("grant_type", "client_credentials", "client_id", "service-b", "scope", "report:system")).status())
+                .as("Service B is unregistered").isEqualTo(401);
+        assertThat(Exchange.as("intruder").post(Exchange.PRIVATE + "/oauth2/token", java.util.Map.of("grant_type", "client_credentials", "client_id", "service-a", "scope", "report:system")).status())
+                .as("a different client cannot claim Service A").isIn(400, 401);
     }
 
     @Test
@@ -61,26 +61,25 @@ class MachineCallIT {
     @Test
     void serviceBEnforcesMachineRulesItself() throws Exception {
         String machine = (String) machine("report:system").json().get("access_token");
-        var rebuild = service("service-a.p12", "POST", "/service-b/api/internal/reports/rebuild", machine, null);
+        var rebuild = service("POST", "/service-b/api/internal/reports/rebuild", machine, null);
         assertThat(rebuild.statusCode()).as(rebuild.body()).isEqualTo(200);
         assertThat(rebuild.body()).contains("\"performedBy\":\"service-a\"").contains("\"principalType\":\"machine\"");
-        assertThat(service("service-a.p12", "GET", "/service-b/api/reports", machine, null).statusCode()).as("no report:read in a machine token").isEqualTo(403);
-        assertThat(service("service-a.p12", "POST", "/service-b/api/reports/generate", machine, "{\"title\":\"x\"}").statusCode()).as("a machine cannot generate as a user").isEqualTo(403);
-        assertThat(service("service-a.p12", "GET", "/service-a/api/projects", machine, null).statusCode()).as("and it is not addressed to Service A at all").isEqualTo(401);
-        assertThat(service("api-gateway.p12", "POST", "/service-b/api/internal/reports/rebuild", machine, null).statusCode()).as("presented by a workload that is not service-a: authenticated, not authorized").isEqualTo(403);
+        assertThat(service("GET", "/service-b/api/reports", machine, null).statusCode()).as("no report:read in a machine token").isEqualTo(403);
+        assertThat(service("POST", "/service-b/api/reports/generate", machine, "{\"title\":\"x\"}").statusCode()).as("a machine cannot generate as a user").isEqualTo(403);
+        assertThat(service("GET", "/service-a/api/projects", machine, null).statusCode()).as("and it is not addressed to Service A at all").isEqualTo(401);
     }
 
     @Test
     void aPersonCannotReachTheMachineOnlyEndpointNotEvenAnAdministrator() throws Exception {
         String carol = Gateway.userToken("carol", "USER_CAROL_PASSWORD", "openid project:read report:read report:generate");
         String userForB = Exchange.internalToken(carol, "service-b", "report:read report:generate");
-        assertThat(service("api-gateway.p12", "POST", "/service-b/api/internal/reports/rebuild", userForB, null).statusCode()).as("an ADMIN's token at the machine endpoint").isEqualTo(403);
-        var asksForSystem = Exchange.exchange(Exchange.as("api-gateway.p12"), "api-gateway", carol, "service-b", "report:system");
+        assertThat(service("POST", "/service-b/api/internal/reports/rebuild", userForB, null).statusCode()).as("an ADMIN's token at the machine endpoint").isEqualTo(403);
+        var asksForSystem = Exchange.exchange(Exchange.as("api-gateway"), "api-gateway", carol, "service-b", "report:system");
         assertThat(asksForSystem.status()).as("policy never issues the machine scope to a person").isEqualTo(400);
         assertThat(Exchange.error(asksForSystem)).isEqualTo("invalid_scope");
         assertThat(GW.post("/api/internal/reports/rebuild", carol, "{}").status()).as("and the Gateway has no route to it").isEqualTo(403);
         String delegated = delegatedToken(Exchange.internalToken(carol, "service-a", "project:read report:read"), "report:read");
-        assertThat(service("service-a.p12", "POST", "/service-b/api/internal/reports/rebuild", delegated, null).statusCode()).as("a delegated token, even Service A presenting it").isEqualTo(403);
+        assertThat(service("POST", "/service-b/api/internal/reports/rebuild", delegated, null).statusCode()).as("a delegated token, even Service A presenting it").isEqualTo(403);
     }
 
     @Test

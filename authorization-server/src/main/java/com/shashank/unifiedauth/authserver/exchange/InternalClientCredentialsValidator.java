@@ -7,14 +7,12 @@ import java.util.Set;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientCredentialsAuthenticationToken;
 
 /**
- * Internal client credentials (T057, FR-039, FR-064, G-09). Workload clients (mutual TLS) get a token only for a registered
- * (client, audience, scope) entry and only on the private listener; {@code service-b} and unknown workloads are refused. External
- * (secret-authenticated) clients keep the ordinary behaviour and can never obtain an internal profile.
+ * Internal client credentials (T057, FR-039, FR-064, G-09). Clients registered for token exchange get a token only for a registered
+ * (client, audience, scope) entry and only on the private listener; {@code service-b} and unknown workloads are refused. External clients keep the ordinary behaviour and can never obtain an internal profile.
  */
 public class InternalClientCredentialsValidator implements AuthenticationProvider {
 
@@ -32,7 +30,7 @@ public class InternalClientCredentialsValidator implements AuthenticationProvide
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
         OAuth2ClientCredentialsAuthenticationToken request = (OAuth2ClientCredentialsAuthenticationToken) authentication;
         if (request.getPrincipal() instanceof OAuth2ClientAuthenticationToken client && client.getRegisteredClient() != null
-                && client.getRegisteredClient().getClientAuthenticationMethods().contains(ClientAuthenticationMethod.TLS_CLIENT_AUTH)) {
+                && client.getRegisteredClient().getAuthorizationGrantTypes().contains(org.springframework.security.oauth2.core.AuthorizationGrantType.TOKEN_EXCHANGE)) {
             if (!listeners.onPrivateListener()) throw ExchangeErrors.unauthorizedClient("Workload credentials are not available on this listener");
             Optional<ExchangeProperties.MachineCall> entry = props.machineCalls().stream().filter(m -> m.client().equals(client.getRegisteredClient().getClientId())).findFirst();
             if (entry.isEmpty()) throw ExchangeErrors.unauthorizedClient("Client has no internal client-credentials entry");

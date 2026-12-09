@@ -27,8 +27,8 @@ final class TestKeys {
 
     TestKeys() throws Exception {
         key = new RSAKeyGenerator(2048).keyID("test-key").generate();
-        props = new PlatformSecurityProperties(PlatformSecurityProperties.Role.SERVICE, "bundle", ISSUER, "https://auth.uagp.test:9000/oauth2/jwks", "service-a",
-                List.of("api-gateway"), false, java.time.Duration.ofSeconds(30), List.of("project:read", "project:write"), Map.of("api-gateway", "CN=api-gateway,OU=workload,O=uagp"));
+        props = new PlatformSecurityProperties(PlatformSecurityProperties.Role.SERVICE, ISSUER, "https://auth.uagp.test:9000/oauth2/jwks", "service-a",
+                List.of("api-gateway"), java.time.Duration.ofSeconds(30), List.of("project:read", "project:write"));
     }
 
     JwtDecoder decoder() throws Exception {

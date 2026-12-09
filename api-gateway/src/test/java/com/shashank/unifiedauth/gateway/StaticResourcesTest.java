@@ -59,45 +59,45 @@ class StaticResourcesTest {
 
     @Test
     void eachHostServesItsOwnApplication() throws Exception {
-        assertThat(getFrom("app-a.uagp.test", "/").getResponse().getContentAsString()).contains("app-a");
-        assertThat(getFrom("app-b.uagp.test", "/").getResponse().getContentAsString()).contains("app-b");
-        assertThat(getFrom("app-a.uagp.test", "/main-ABCDEFGH.js").getResponse().getContentAsString()).contains("app-a");
-        assertThat(getFrom("app-b.uagp.test", "/main-ABCDEFGH.js").getResponse().getContentAsString()).contains("app-b");
+        assertThat(getFrom("app-a.uagp.localhost", "/").getResponse().getContentAsString()).contains("app-a");
+        assertThat(getFrom("app-b.uagp.localhost", "/").getResponse().getContentAsString()).contains("app-b");
+        assertThat(getFrom("app-a.uagp.localhost", "/main-ABCDEFGH.js").getResponse().getContentAsString()).contains("app-a");
+        assertThat(getFrom("app-b.uagp.localhost", "/main-ABCDEFGH.js").getResponse().getContentAsString()).contains("app-b");
     }
 
     @Test
     void clientRoutesFallBackToIndexAndMissingFilesAre404() throws Exception {
-        assertThat(getFrom("app-a.uagp.test", "/callback").getResponse().getContentAsString()).contains("app-a");
-        assertThat(getFrom("app-a.uagp.test", "/projects").getResponse().getStatus()).isEqualTo(200);
-        assertThat(getFrom("app-a.uagp.test", "/missing.js").getResponse().getStatus()).isEqualTo(404);
+        assertThat(getFrom("app-a.uagp.localhost", "/callback").getResponse().getContentAsString()).contains("app-a");
+        assertThat(getFrom("app-a.uagp.localhost", "/projects").getResponse().getStatus()).isEqualTo(200);
+        assertThat(getFrom("app-a.uagp.localhost", "/missing.js").getResponse().getStatus()).isEqualTo(404);
     }
 
     @Test
     void responsesCarryTheStrictContentSecurityPolicyAndSecurityHeaders() throws Exception {
-        var response = getFrom("app-a.uagp.test", "/").getResponse();
+        var response = getFrom("app-a.uagp.localhost", "/").getResponse();
         String csp = response.getHeader("Content-Security-Policy");
         assertThat(csp).contains("script-src 'self'").contains("style-src 'self'").contains("object-src 'none'").contains("frame-ancestors 'none'")
-                .contains("connect-src 'self' https://auth.uagp.test:9000");
+                .contains("connect-src 'self' http://auth.uagp.localhost:9100");
         assertThat(csp).doesNotContain("unsafe-inline").doesNotContain("unsafe-eval").doesNotContain("*");
         assertThat(response.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
         assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-cache");
-        assertThat(getFrom("app-a.uagp.test", "/main-ABCDEFGH.js").getResponse().getHeader("Cache-Control")).contains("immutable");
+        assertThat(getFrom("app-a.uagp.localhost", "/main-ABCDEFGH.js").getResponse().getHeader("Cache-Control")).contains("immutable");
         assertThat(response.getContentType()).startsWith("text/html");
     }
 
     @Test
     void pathTraversalCannotLeaveTheApplicationDirectory() throws Exception {
-        assertThat(getFrom("app-a.uagp.test", "/../secret.txt").getResponse().getStatus()).isNotEqualTo(200);
-        assertThat(getFrom("app-a.uagp.test", "/%2e%2e/secret.txt").getResponse().getContentAsString()).doesNotContain("outside");
-        assertThat(getFrom("app-a.uagp.test", "/../../secret.txt").getResponse().getContentAsString()).doesNotContain("outside");
+        assertThat(getFrom("app-a.uagp.localhost", "/../secret.txt").getResponse().getStatus()).isNotEqualTo(200);
+        assertThat(getFrom("app-a.uagp.localhost", "/%2e%2e/secret.txt").getResponse().getContentAsString()).doesNotContain("outside");
+        assertThat(getFrom("app-a.uagp.localhost", "/../../secret.txt").getResponse().getContentAsString()).doesNotContain("outside");
     }
 
     @Test
     void unknownHostsGetNoApplicationAndApiIsNotServedAsStatic() throws Exception {
         assertThat(getFrom("localhost", "/").getResponse().getStatus()).isEqualTo(404);
-        assertThat(getFrom("bff.uagp.test", "/").getResponse().getStatus()).isEqualTo(404);
-        assertThat(getFrom("app-a.uagp.test", "/api/projects").getResponse().getStatus()).as("the API still demands a credential").isEqualTo(401);
-        assertThat(mvc.perform(post("/").with(rq -> { rq.setServerName("app-a.uagp.test"); return rq; })).andReturn().getResponse().getStatus()).isEqualTo(404);
+        assertThat(getFrom("bff.uagp.localhost", "/").getResponse().getStatus()).isEqualTo(404);
+        assertThat(getFrom("app-a.uagp.localhost", "/api/projects").getResponse().getStatus()).as("the API still demands a credential").isEqualTo(401);
+        assertThat(mvc.perform(post("/").with(rq -> { rq.setServerName("app-a.uagp.localhost"); return rq; })).andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 }

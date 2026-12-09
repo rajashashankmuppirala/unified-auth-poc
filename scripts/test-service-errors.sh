@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
-as=uagp-authorization-server-1
+as=uagp-http-authorization-server-1
 status=0
 run() { # $1 = test group
   echo "--- tests tagged $1"

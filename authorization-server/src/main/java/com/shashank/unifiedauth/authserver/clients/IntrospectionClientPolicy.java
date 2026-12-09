@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 /**
  * Introspection (RFC 7662) is for the authorized Gateway client only (FR-055, AC-065, T042). A client that authenticates
  * successfully but is not on the allow-list is refused before the token is looked at, so it learns nothing about it.
- * The default allow-list is {@code api-gateway}, which authenticates with mutual TLS on the private listener.
+ * The default allow-list is {@code api-gateway}, which authenticates with its client secret on the private listener.
  */
 public class IntrospectionClientPolicy implements AuthenticationProvider {
 

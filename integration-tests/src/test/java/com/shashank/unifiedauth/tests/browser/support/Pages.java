@@ -16,10 +16,10 @@ import java.util.regex.Pattern;
 /** Navigation and observation helpers for the two applications (T125). Everything recorded here is what the BROWSER itself saw. */
 public final class Pages {
 
-    public static final String APP_A = "https://app-a.uagp.test:8443";
-    public static final String APP_B = "https://app-b.uagp.test:8443";
-    public static final String APP_BFF = "https://bff.uagp.test:8443";
-    public static final String AUTH = "https://auth.uagp.test:9000";
+    public static final String APP_A = "http://app-a.uagp.localhost:8080";
+    public static final String APP_B = "http://app-b.uagp.localhost:8080";
+    public static final String APP_BFF = "http://bff.uagp.localhost:8080";
+    public static final String AUTH = "http://auth.uagp.localhost:9100";
     static final double TIMEOUT = 20_000;
     public static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*");
 
@@ -107,7 +107,7 @@ public final class Pages {
     public static SignIn signInFederated(Page page, Trace trace, String origin, String kcUser, String kcPassword) {
         openLogin(page, origin);
         page.click("[data-testid=signin-federated]");
-        page.waitForURL(u -> u.contains("idp.uagp.test"), new Page.WaitForURLOptions().setTimeout(TIMEOUT));
+        page.waitForURL(u -> u.contains("idp.uagp.localhost"), new Page.WaitForURLOptions().setTimeout(TIMEOUT));
         page.fill("#username", kcUser);
         page.fill("#password", kcPassword);
         Response token = during(page, trace, Pages::isTokenCall, () -> page.click("#kc-login"));
@@ -126,7 +126,7 @@ public final class Pages {
         openLogin(page, APP_BFF);
         page.click(federated ? "[data-testid=signin-federated]" : "[data-testid=signin-local]");
         if (federated) {
-            page.waitForURL(u -> u.contains("idp.uagp.test"), new Page.WaitForURLOptions().setTimeout(TIMEOUT));
+            page.waitForURL(u -> u.contains("idp.uagp.localhost"), new Page.WaitForURLOptions().setTimeout(TIMEOUT));
             page.fill("#username", user);
             page.fill("#password", password);
             page.click("#kc-login");
@@ -208,11 +208,11 @@ public final class Pages {
     /** end the central session at the Authorization Server without touching any application's state (a stand-in for the session ending on its own) */
     public static void dropCentralSession(BrowserContext ctx) {
         List<Cookie> cookies = ctx.cookies(AUTH);
-        if (cookies.stream().noneMatch(c -> c.name.equals("__Host-uagp-as"))) throw new AssertionError("no central session cookie to drop");
-        ctx.clearCookies(new BrowserContext.ClearCookiesOptions().setName("__Host-uagp-as"));
+        if (cookies.stream().noneMatch(c -> c.name.equals("uagp-as"))) throw new AssertionError("no central session cookie to drop");
+        ctx.clearCookies(new BrowserContext.ClearCookiesOptions().setName("uagp-as"));
     }
 
     public static boolean hasCentralSession(BrowserContext ctx) {
-        return ctx.cookies(AUTH).stream().anyMatch(c -> c.name.equals("__Host-uagp-as"));
+        return ctx.cookies(AUTH).stream().anyMatch(c -> c.name.equals("uagp-as"));
     }
 }

@@ -28,7 +28,6 @@ class TokenCacheTest {
     ScriptedSource source;
     SimpleMeterRegistry registry;
     CachingTokenExchanger cached;
-    String binding = "-";
 
     @BeforeEach
     void setUp() {
@@ -40,7 +39,7 @@ class TokenCacheTest {
     }
 
     CachingTokenExchanger newCache(int max) {
-        return new CachingTokenExchanger(exchanger, source, new TokenCache(max, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", () -> binding, events(), metrics(registry));
+        return new CachingTokenExchanger(exchanger, source, new TokenCache(max, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", events(), metrics(registry));
     }
 
     private double count(String result) {
@@ -102,7 +101,7 @@ class TokenCacheTest {
                 return new Result(token(time.now.plusSeconds(5), "short" + n), r.audience());
             }
         };
-        var c = new CachingTokenExchanger(shortLived, source, new TokenCache(10, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", () -> "-", events(), metrics(registry));
+        var c = new CachingTokenExchanger(shortLived, source, new TokenCache(10, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", events(), metrics(registry));
         var a = pat("usr_1", "pat_AAAA", "project:read");
         c.exchange(a, route("service-a", "project:read"));
         c.exchange(a, route("service-a", "project:read"));
@@ -178,20 +177,6 @@ class TokenCacheTest {
     }
 
     @Test
-    void differentCertificateBindingsNeverShareAnEntry() {
-        var a = pat("usr_1", "pat_AAAA", "project:read");
-        var r = route("service-a", "project:read");
-        binding = "thumbprint-of-api-gateway";
-        cached.exchange(a, r);
-        binding = "thumbprint-of-api-gateway-2";
-        cached.exchange(a, r);
-        assertThat(exchanger.calls).hasValue(2);
-        binding = "thumbprint-of-api-gateway";
-        cached.exchange(a, r);
-        assertThat(exchanger.calls).hasValue(2);
-    }
-
-    @Test
     void aFailedExchangeIsNotStoredAndTheNextRequestTriesAgain() {
         var a = pat("usr_1", "pat_AAAA", "project:read");
         var r = route("service-a", "project:read");
@@ -208,7 +193,7 @@ class TokenCacheTest {
         var small = newCache(3);
         for (int i = 0; i < 50; i++) small.exchange(pat("usr_" + i, "pat_" + i, "project:read"), route("service-a", "project:read"));
         var cache = new TokenCache(3, MARGIN, time, time);
-        for (int i = 0; i < 50; i++) { int n = i; cache.getOrLoad(new TokenCacheKey("c" + n, "p", "a", "s", "h", "-", "g", "-"), () -> new TokenExchanger.Result(token(time.now.plusSeconds(120), "x" + n), "a")); }
+        for (int i = 0; i < 50; i++) { int n = i; cache.getOrLoad(new TokenCacheKey("c" + n, "p", "a", "s", "h", "-", "g"), () -> new TokenExchanger.Result(token(time.now.plusSeconds(120), "x" + n), "a")); }
         assertThat(cache.size()).isLessThanOrEqualTo(3);
     }
 
@@ -229,7 +214,7 @@ class TokenCacheTest {
             var counting = new TokenExchanger() {
                 @Override public Result exchange(com.shashank.unifiedauth.gateway.principal.GatewayAuthentication x, com.shashank.unifiedauth.gateway.route.RouteProperties.Route y) { otherStarted.set(true); return new Result(token(time.now.plusSeconds(120), "other"), y.audience()); }
             };
-            var independent = new CachingTokenExchanger(counting, source, new TokenCache(10, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", () -> "-", events(), metrics(new SimpleMeterRegistry()));
+            var independent = new CachingTokenExchanger(counting, source, new TokenCache(10, MARGIN, time, time), new CredentialFingerprint(), "api-gateway", events(), metrics(new SimpleMeterRegistry()));
             assertThat(pool.submit(() -> independent.exchange(other, r)).get(5, java.util.concurrent.TimeUnit.SECONDS)).isNotNull();
             release.countDown();
             Set<String> tokens = new java.util.HashSet<>();
@@ -248,7 +233,7 @@ class TokenCacheTest {
     void theKeyNeverContainsTheCredentialAndFingerprintsDifferPerCredentialAndPerProcess() {
         var fp = new CredentialFingerprint();
         var a = pat("usr_1", "pat_0123456789abcdef_SECRETSECRETSECRETSECRETSECRETSECRET1", "project:read");
-        var key = TokenCacheKey.of(fp, a, route("service-a", "project:read"), "perm", "api-gateway", "bind");
+        var key = TokenCacheKey.of(fp, a, route("service-a", "project:read"), "perm", "api-gateway");
         assertThat(key.toString()).doesNotContain("SECRET").doesNotContain("pat_0123456789abcdef");
         assertThat(fp.of("one")).isNotEqualTo(fp.of("two")).hasSize(43);
         assertThat(new CredentialFingerprint().of("one")).as("another process, another key").isNotEqualTo(fp.of("one"));

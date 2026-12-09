@@ -77,7 +77,7 @@ class RouteTableTest {
     void destinationsAreFixedHostsAndNoRouteHasAWildcardOrAnInternalPath() throws Exception {
         RouteProperties p = props();
         assertThat(p.destinations()).containsOnlyKeys("service-a", "service-b", "identity-api");
-        p.destinations().values().forEach(d -> assertThat(d).startsWith("https://").doesNotContain("{").doesNotContain("*"));
+        p.destinations().values().forEach(d -> assertThat(d).startsWith("http://").doesNotContain("{").doesNotContain("*"));
         assertThat(p.routes()).allSatisfy(r -> assertThat(r.path()).doesNotContain("*").doesNotStartWith("/api/internal"));
         assertThat(p.routes()).extracting(RouteProperties.Route::audience).containsOnly("service-a", "service-b", "identity-api");
     }
@@ -91,7 +91,7 @@ class RouteTableTest {
         assertThat(t.match("DELETE", "/api/projects")).isEmpty();
         assertThat(t.match("GET", "/api/internal/reports/rebuild")).isEmpty();
         assertThat(t.match("GET", "/api/admin/pats/x/../../projects")).isEmpty();
-        assertThat(t.origin(t.match("GET", "/api/reports").orElseThrow())).isEqualTo("https://tomcat.uagp.internal:8443");
+        assertThat(t.origin(t.match("GET", "/api/reports").orElseThrow())).isEqualTo("http://tomcat.uagp.internal:8082");
         assertThat(t.pathPrefix(t.match("GET", "/api/reports").orElseThrow())).isEqualTo("/service-b");
         assertThat(t.pathPrefix(t.match("GET", "/api/pats").orElseThrow())).isEmpty();
     }

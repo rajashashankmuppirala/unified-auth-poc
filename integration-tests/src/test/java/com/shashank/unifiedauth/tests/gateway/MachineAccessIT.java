@@ -44,8 +44,6 @@ class MachineAccessIT {
         assertThat(json.get("audience")).isEqualTo("service-a");
         assertThat(json.get("actor")).isEqualTo("api-gateway");
         assertThat(json.get("mechanism")).isEqualTo("interactive");
-        boolean bindingOn = "true".equals(System.getenv("UAGP_BINDING"));      // the mode the stack was started in (passed to the runner)
-        assertThat(json.get("certificateBound")).as("the service reports whether the token it validated carried a certificate binding: true exactly when binding is on").isEqualTo(bindingOn);
         assertThat(ctx.body()).doesNotContain("eyJ");
         assertThat(gw.get("/api/projects", alice).body()).contains("prj-alice-1", "prj-alice-2", "prj-carol-1").doesNotContain("prj-bob-1");
         assertThat(gw.get("/api/reports", alice).body()).contains("rpt-alice-1", "rpt-alice-2").doesNotContain("rpt-bob-1");

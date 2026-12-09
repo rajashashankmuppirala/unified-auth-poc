@@ -5,7 +5,6 @@ import com.shashank.unifiedauth.gateway.route.RouteTable;
 import com.shashank.unifiedauth.gateway.security.jwt.ExternalJwtValidators;
 import java.time.Duration;
 import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -32,8 +31,8 @@ public class BearerChainConfig {
     /** RS256 only; keys over the configured bundle (server CA trust, hostname verification) */
     @Bean
     @org.springframework.context.annotation.Profile("!test")
-    JwtDecoder externalJwtDecoder(AuthProperties props, SslBundles bundles, RestTemplateBuilder restTemplates) {
-        var rest = restTemplates.sslBundle(bundles.getBundle(props.sslBundle())).connectTimeout(Duration.ofSeconds(2)).readTimeout(Duration.ofSeconds(5)).build();
+    JwtDecoder externalJwtDecoder(AuthProperties props, RestTemplateBuilder restTemplates) {
+        var rest = restTemplates.connectTimeout(Duration.ofSeconds(2)).readTimeout(Duration.ofSeconds(5)).build();
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(props.jwkSetUri()).jwsAlgorithm(SignatureAlgorithm.RS256).validateType(false).restOperations(rest).build();
         decoder.setJwtValidator(ExternalJwtValidators.forIssuer(props.issuerUri()));
         return decoder;

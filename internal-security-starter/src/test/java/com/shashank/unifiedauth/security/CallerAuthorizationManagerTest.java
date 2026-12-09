@@ -3,9 +3,6 @@ package com.shashank.unifiedauth.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nimbusds.jwt.JWTClaimsSet;
-import java.security.MessageDigest;
-import java.security.cert.X509Certificate;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -24,46 +21,21 @@ class CallerAuthorizationManagerTest {
         return (PlatformAuthenticationToken) new PlatformJwtAuthenticationConverter(java.util.Set.of("project:read")).convert(jwt);
     }
 
-    boolean allowed(CallerAuthorizationManager m, PlatformAuthenticationToken t, X509Certificate... chain) {
-        MockHttpServletRequest req = new MockHttpServletRequest();
-        if (chain.length > 0) req.setAttribute("jakarta.servlet.request.X509Certificate", chain);
-        return m.authorize(() -> t, new RequestAuthorizationContext(req)).isGranted();
+    boolean allowed(PlatformAuthenticationToken token) {
+        return new CallerAuthorizationManager()
+                .authorize(() -> token, new RequestAuthorizationContext(new MockHttpServletRequest())).isGranted();
     }
 
     @Test
-    void theNamedWorkloadIsAcceptedAndEveryOtherPresenterIsNot() throws Exception {
-        var m = new CallerAuthorizationManager(keys.props);
-        var t = token(keys.good().build());
-        assertThat(allowed(m, t, TestCerts.workload("api-gateway"))).isTrue();
-        assertThat(allowed(m, t, TestCerts.workload("service-a"))).as("another registered workload holding a valid token").isFalse();
-        assertThat(allowed(m, t, TestCerts.workload("intruder"))).isFalse();
-        assertThat(allowed(m, t)).as("no certificate on the connection").isFalse();
+    void anInternalBearerTokenWorksWithoutATlsPeer() throws Exception {
+        assertThat(allowed(token(keys.good().build()))).isTrue();
+        assertThat(allowed(token(keys.good().claim("act", null).build()))).isTrue();
     }
 
     @Test
-    void theActorMustBeTheSameWorkloadAsTheClient() throws Exception {
-        var m = new CallerAuthorizationManager(keys.props);
-        assertThat(allowed(m, token(keys.good().claim("act", Map.of("sub", "service-a")).build()), TestCerts.workload("api-gateway"))).isFalse();
-        assertThat(allowed(m, token(keys.good().claim("act", null).build()), TestCerts.workload("api-gateway"))).as("no act is fine for an independent machine call").isTrue();
-    }
-
-    @Test
-    void aSubjectDnDifferingInAnyRdnIsRefused() throws Exception {
-        var m = new CallerAuthorizationManager(keys.props);
-        var t = token(keys.good().build());
-        assertThat(allowed(m, t, TestCerts.make("O=uagp,OU=other,CN=api-gateway", null).cert())).isFalse();
-        assertThat(allowed(m, t, TestCerts.make("O=evil,OU=workload,CN=api-gateway", null).cert())).isFalse();
-    }
-
-    @Test
-    void bindingModeRequiresTheCnfThumbprintOfThePresentedCertificate() throws Exception {
-        var strict = new PlatformSecurityProperties(keys.props.role(), keys.props.sslBundle(), keys.props.issuerUri(), keys.props.jwkSetUri(), keys.props.audience(), keys.props.allowedCallers(), true, keys.props.clockSkew(), keys.props.ownScopes(), keys.props.workloads());
-        var m = new CallerAuthorizationManager(strict);
-        X509Certificate cert = TestCerts.workload("api-gateway");
-        String thumb = Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded()));
-        assertThat(allowed(m, token(keys.good().claim("cnf", Map.of("x5t#S256", thumb)).build()), cert)).isTrue();
-        assertThat(allowed(m, token(keys.good().claim("cnf", Map.of("x5t#S256", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")).build()), cert)).as("wrong thumbprint").isFalse();
-        assertThat(allowed(m, token(keys.good().build()), cert)).as("a token without cnf is not enough in binding mode").isFalse();
+    void mismatchedActorsAndProofOfPossessionTokensAreRefused() throws Exception {
+        assertThat(allowed(token(keys.good().claim("act", Map.of("sub", "service-a")).build()))).isFalse();
+        assertThat(allowed(token(keys.good().claim("cnf", Map.of("x5t#S256", "thumbprint")).build()))).isFalse();
     }
 
     @Test

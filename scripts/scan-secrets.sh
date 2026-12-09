@@ -11,7 +11,7 @@ files=$(git ls-files -c -o --exclude-standard -z | tr '\0' '\n' | grep -v -E '^(
 while IFS= read -r f; do
   [ -f "$f" ] || continue
   case "$f" in
-    *.p12|*.pfx|*.jks|*.keystore|*.key) report "keystore or key file: $f"; continue ;;
+    *.p12|*.pfx|*.jks|*.keystore|*.key|*.jwk) report "keystore or key file: $f"; continue ;;
     .env|*/.env|.env.*) [ "$f" = ".env.example" ] || report "environment file: $f" ;;
   esac
   case "$f" in *.png|*.jpg|*.ico|*.woff*|*.jar|*.war|*.zip|package-lock.json) continue ;; esac

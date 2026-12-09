@@ -95,12 +95,12 @@ class LogoutIT {
             a.click("[data-testid=logout-central]");
             a.waitForURL(u -> u.startsWith(Pages.APP_A + "/"));
             Pages.awaitSelector(a, "[data-testid=login]");
-            assertThat(trace.responses.stream().anyMatch(r -> r.url().contains("idp.uagp.test") && r.url().contains("/logout"))).as("the upstream end-session endpoint was called").isTrue();
+            assertThat(trace.responses.stream().anyMatch(r -> r.url().contains("idp.uagp.localhost") && r.url().contains("/logout"))).as("the upstream end-session endpoint was called").isTrue();
             assertThat(trace.responses.stream().anyMatch(r -> r.url().startsWith(Pages.AUTH + "/logout/complete"))).as("and it returned through the completion point").isTrue();
 
             // had the upstream session survived, the provider would sign the user in silently; it must ask again
             a.click("[data-testid=signin-federated]");
-            a.waitForURL(u -> u.contains("idp.uagp.test"));
+            a.waitForURL(u -> u.contains("idp.uagp.localhost"));
             Pages.awaitSelector(a, "#username");
             assertThat(a.isVisible("#password")).isTrue();
         }
@@ -114,7 +114,7 @@ class LogoutIT {
             Pages.signInLocal(a, trace, Pages.APP_A, "alice", env("USER_ALICE_PASSWORD"));
             a.click("[data-testid=logout-central]");
             Pages.awaitSelector(a, "[data-testid=login]");
-            assertThat(trace.responses.stream().noneMatch(r -> r.url().contains("idp.uagp.test"))).isTrue();
+            assertThat(trace.responses.stream().noneMatch(r -> r.url().contains("idp.uagp.localhost"))).isTrue();
         }
     }
 

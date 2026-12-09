@@ -36,11 +36,10 @@ class StarterDependencyRulesTest {
     void noPropertyCanSwitchAValidatorOrTheChainOff() {
         Pattern disabling = Pattern.compile("(?i)(disable|enabled|skip|bypass|insecure|permit|ignore|trustall|noverify|verification|allowall|anonymous)");
         for (RecordComponent c : PlatformSecurityProperties.class.getRecordComponents()) {
-            if (c.getName().equals("certificateBindingRequired")) continue;          // a REQUIRE flag that can only add a check (default false), documented in contracts/configuration.md
             assertThat(disabling.matcher(c.getName()).find()).as("property %s must not read like a switch", c.getName()).isFalse();
         }
-        assertThat(PlatformSecurityProperties.class.getRecordComponents()).extracting(RecordComponent::getName).containsExactlyInAnyOrder("role", "sslBundle", "issuerUri", "jwkSetUri",
-                "audience", "allowedCallers", "certificateBindingRequired", "clockSkew", "ownScopes", "workloads");
+        assertThat(PlatformSecurityProperties.class.getRecordComponents()).extracting(RecordComponent::getName).containsExactlyInAnyOrder("role", "issuerUri", "jwkSetUri",
+                "audience", "allowedCallers", "clockSkew", "ownScopes");
     }
 
     @Test
@@ -56,6 +55,6 @@ class StarterDependencyRulesTest {
     @Test
     void theRoleHasNoDefault() throws Exception {
         assertThat(Files.readString(Path.of("src/main/java/com/shashank/unifiedauth/security/PlatformSecurityProperties.java"))).doesNotContain("@DefaultValue(\"service\")");
-        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> new PlatformSecurityProperties(null, null, null, null, null, null, false, null, null, null))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> new PlatformSecurityProperties(null, null, null, null, null, null, null))).isInstanceOf(IllegalArgumentException.class);
     }
 }

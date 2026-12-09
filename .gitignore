@@ -49,3 +49,6 @@ playwright-report/
 /.claude/
 /.specify/
 /.mvn/
+
+# Local JWT signing key material
+*.jwk

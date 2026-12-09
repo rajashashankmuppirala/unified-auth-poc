@@ -40,8 +40,8 @@ class PatOAuthParityIT {
     void aPatPresentedDirectlyToAServiceIsRefused() throws Exception {
         String oauth = Gateway.userToken("alice", "USER_ALICE_PASSWORD", PatSupport.ALICE_SCOPES);
         String[] pat = PatSupport.create(oauth, PatSupport.unique("direct"), "[\"project:read\"]", null);
-        var req = HttpRequest.newBuilder(URI.create("https://tomcat.uagp.internal:8443/service-a/api/projects")).header("Authorization", "Bearer " + pat[0]).GET().build();
-        var r = Exchange.tomcatClient("api-gateway.p12").send(req, HttpResponse.BodyHandlers.ofString());
+        var req = HttpRequest.newBuilder(URI.create("http://tomcat.uagp.internal:8082/service-a/api/projects")).header("Authorization", "Bearer " + pat[0]).GET().build();
+        var r = Exchange.tomcatClient().send(req, HttpResponse.BodyHandlers.ofString());
         assertThat(r.statusCode()).isEqualTo(401);
         assertThat(r.body()).doesNotContain(pat[0]);
         GW.call("DELETE", "/api/pats/" + pat[1], oauth, null);

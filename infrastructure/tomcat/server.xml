@@ -1,24 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- External Tomcat for both service WARs (T017, FR-033, FR-034, ADR-0013).
-     One HTTPS connector, client certificates required from the workload CA only. No HTTP or AJP
-     connector, shutdown port disabled, no default web applications. -->
 <Server port="-1" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.startup.VersionLoggerListener" logArgs="false"/>
   <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener"/>
   <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener"/>
   <Service name="Catalina">
-    <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
-               SSLEnabled="true" scheme="https" secure="true" maxThreads="150"
-               server="" xpoweredBy="false">
-      <SSLHostConfig protocols="TLSv1.3,TLSv1.2" certificateVerification="required"
-                     certificateVerificationDepth="2"
-                     truststoreFile="/certs/truststore-workload-ca.p12" truststoreType="PKCS12"
-                     truststorePassword="${KEYSTORE_PASSWORD}">
-        <Certificate certificateKeystoreFile="/certs/server.p12" certificateKeystoreType="PKCS12"
-                     certificateKeystorePassword="${KEYSTORE_PASSWORD}" certificateKeyAlias="tomcat"
-                     type="RSA"/>
-      </SSLHostConfig>
-    </Connector>
+    <Connector port="8082" protocol="org.apache.coyote.http11.Http11NioProtocol"
+               maxThreads="150" server="" xpoweredBy="false"/>
     <Engine name="Catalina" defaultHost="localhost">
       <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false" deployOnStartup="true">
         <Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false"/>

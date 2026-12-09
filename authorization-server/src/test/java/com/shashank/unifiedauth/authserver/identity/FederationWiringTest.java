@@ -38,8 +38,8 @@ class FederationWiringTest {
 
     static UagpProperties props() {
         var provider = new UagpProperties.Provider("Keycloak", KC, "uagp-authorization-server", "KEYCLOAK_AS_CLIENT_SECRET", KC + "/protocol/openid-connect/auth",
-                KC + "/protocol/openid-connect/token", KC + "/protocol/openid-connect/certs", null, "server-ca");
-        return new UagpProperties(null, Map.of(), null, null, null, new UagpProperties.Federation(null, Map.of("keycloak", provider)), null);
+                KC + "/protocol/openid-connect/token", KC + "/protocol/openid-connect/certs", null, null);
+        return new UagpProperties(null, Map.of(), null, null, new UagpProperties.Federation(null, Map.of("keycloak", provider)), null);
     }
 
     @BeforeEach

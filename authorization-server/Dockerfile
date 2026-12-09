@@ -6,5 +6,5 @@ RUN groupadd --system --gid 10002 uagp && useradd --system --uid 10002 --gid uag
 WORKDIR /app
 COPY --chown=uagp:uagp authorization-server/target/authorization-server-*.jar /app/app.jar
 USER uagp
-EXPOSE 9000
+EXPOSE 9100
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/app.jar"]

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,20 +33,19 @@ class PatApiFlowTest {
     static final String PAT_TYPE = "urn:uagp:params:oauth:token-type:pat";
     @Autowired MockMvc mvc;
     FlowSupport flow;
-    X509Certificate gateway;
 
-    @BeforeEach void setUp() throws Exception { flow = new FlowSupport(mvc); gateway = FlowSupport.workloadCertificate("api-gateway"); }
+    @BeforeEach void setUp() { flow = new FlowSupport(mvc); }
 
     String exchange(String subject, String type, String audience, String scope) throws Exception {
-        MvcResult r = mvc.perform(post("/oauth2/token").param("grant_type", GRANT).param("client_id", "api-gateway").param("subject_token", subject).param("subject_token_type", type)
-                .param("audience", audience).param("scope", scope).with(FlowSupport.privateListener(gateway))).andReturn();
+        MvcResult r = mvc.perform(post("/oauth2/token").param("grant_type", GRANT).header(HttpHeaders.AUTHORIZATION, basic("api-gateway", "test-only-gateway-secret")).param("subject_token", subject).param("subject_token_type", type)
+                .param("audience", audience).param("scope", scope).with(FlowSupport.privateListener())).andReturn();
         assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(200);
         return (String) map(r.getResponse().getContentAsString()).get("access_token");
     }
 
     MvcResult exchangeRaw(String subject, String type, String audience, String scope) throws Exception {
-        return mvc.perform(post("/oauth2/token").param("grant_type", GRANT).param("client_id", "api-gateway").param("subject_token", subject).param("subject_token_type", type)
-                .param("audience", audience).param("scope", scope).with(FlowSupport.privateListener(gateway))).andReturn();
+        return mvc.perform(post("/oauth2/token").param("grant_type", GRANT).header(HttpHeaders.AUTHORIZATION, basic("api-gateway", "test-only-gateway-secret")).param("subject_token", subject).param("subject_token_type", type)
+                .param("audience", audience).param("scope", scope).with(FlowSupport.privateListener())).andReturn();
     }
 
     /** an identity-api token for the user, obtained exactly as the Gateway does it */
@@ -57,7 +55,7 @@ class PatApiFlowTest {
 
     MvcResult api(MockHttpServletRequestBuilder b, String token) throws Exception {
         if (token != null) b.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        return mvc.perform(b.with(FlowSupport.privateListener(gateway))).andReturn();
+        return mvc.perform(b.with(FlowSupport.privateListener())).andReturn();
     }
 
     String create(String bearer, String name, String scopes) throws Exception {
@@ -124,7 +122,7 @@ class PatApiFlowTest {
     List<Map<String, Object>> listOf(MvcResult r) throws Exception { return (List<Map<String, Object>>) (List<?>) FlowSupport.JSON.readValue(r.getResponse().getContentAsString(), List.class); }
 
     @Test
-    void identityApiTokensAreRequiredInteractiveAndFromTheRightPresenter() throws Exception {
+    void identityApiTokensAreRequiredInteractiveAndPrivate() throws Exception {
         assertThat(api(get("/api/pats"), null).getResponse().getStatus()).isEqualTo(401);
         String external = flow.accessToken("alice", "test-only-alice-pw", "openid project:read pat:manage");
         assertThat(api(get("/api/pats"), external).getResponse().getStatus()).as("an external token is not an identity token").isEqualTo(401);
@@ -132,9 +130,7 @@ class PatApiFlowTest {
         assertThat(api(get("/api/pats"), serviceA).getResponse().getStatus()).as("wrong audience").isEqualTo(401);
         String identity = exchange(external, AT, "identity-api", "pat:manage");
         assertThat(api(get("/api/pats"), identity).getResponse().getStatus()).isEqualTo(200);
-        MvcResult wrongPresenter = mvc.perform(get("/api/pats").header(HttpHeaders.AUTHORIZATION, "Bearer " + identity).with(FlowSupport.privateListener(FlowSupport.workloadCertificate("service-b")))).andReturn();
-        assertThat(wrongPresenter.getResponse().getStatus()).as("a valid token presented by another workload").isEqualTo(403);
-        assertThat(mvc.perform(get("/api/pats").header(HttpHeaders.AUTHORIZATION, "Bearer " + identity).with(FlowSupport.publicListener(gateway))).andReturn().getResponse().getStatus()).as("the public listener has no identity API").isEqualTo(404);
+        assertThat(mvc.perform(get("/api/pats").header(HttpHeaders.AUTHORIZATION, "Bearer " + identity).with(FlowSupport.publicListener())).andReturn().getResponse().getStatus()).as("the public listener has no identity API").isEqualTo(404);
         assertThat(mvc.perform(get("/api/pats").header(HttpHeaders.AUTHORIZATION, "Bearer " + identity)).andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 
@@ -182,13 +178,13 @@ class PatApiFlowTest {
     void introspectionAnswersForPatsAndNeverLeaksTheSecret() throws Exception {
         String alice = identityToken("alice", "test-only-alice-pw", "openid project:read pat:manage", "pat:manage");
         String token = create(alice, "intro", "\"project:read\"");
-        MvcResult active = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", token).with(FlowSupport.privateListener(null))).andReturn();
+        MvcResult active = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", token).with(FlowSupport.privateListener())).andReturn();
         Map<String, Object> m = map(active.getResponse().getContentAsString());
         assertThat(m).containsEntry("active", true).containsEntry("sub", "usr_00000000-0000-0000-0000-000000000001").containsEntry("auth_method", "pat").containsEntry("principal_type", "user");
         assertThat(m.get("scope")).isEqualTo("project:read");
         assertThat(active.getResponse().getContentAsString()).doesNotContain(token).doesNotContain(token.substring(21));
         for (String bad : new String[] {"pat_0123456789abcdef_" + "A".repeat(43), token.substring(0, token.length() - 1) + (token.endsWith("A") ? "B" : "A"), "pat_garbage"}) {
-            MvcResult r = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", bad).with(FlowSupport.privateListener(null))).andReturn();
+            MvcResult r = mvc.perform(post("/oauth2/introspect").header(HttpHeaders.AUTHORIZATION, basic("gateway-bff", "test-only-bff-secret")).param("token", bad).with(FlowSupport.privateListener())).andReturn();
             assertThat(map(r.getResponse().getContentAsString())).as("unknown, altered and malformed look the same").containsOnlyKeys("active").containsEntry("active", false);
         }
     }

@@ -12,15 +12,15 @@ import java.util.Map;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Serves each Angular application from its own host name (T122, FR-051): {@code app-a.uagp.test} and {@code app-b.uagp.test} are separate origins, so
+ * Serves each Angular application from its own host name (T122, FR-051): {@code app-a.uagp.localhost} and {@code app-b.uagp.localhost} are separate origins, so
  * their storage, tokens and client registrations are separate. A path without a file extension is a client-side route and receives {@code index.html}
  * (SPA fallback); a missing file with an extension is a plain 404. Responses carry a strict Content-Security-Policy: scripts and styles from this origin
  * only, no inline script, and the only third-party origin the page may talk to is the Authorization Server.
  */
 public class SpaHostingFilter extends OncePerRequestFilter {
 
-    static final Map<String, String> DIRECT_APPS = Map.of("app-a.uagp.test", "app-a", "app-b.uagp.test", "app-b");
-    static final String BFF_HOST = "bff.uagp.test";
+    static final Map<String, String> DIRECT_APPS = Map.of("app-a.uagp.localhost", "app-a", "app-b.uagp.localhost", "app-b");
+    static final String BFF_HOST = "bff.uagp.localhost";
     static final String BFF_APP = "app-a-bff";
 
     private final Path root;

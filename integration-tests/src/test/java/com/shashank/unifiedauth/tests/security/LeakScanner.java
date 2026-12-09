@@ -14,7 +14,7 @@ public final class LeakScanner {
     private static final Pattern PAT = Pattern.compile("pat_[0-9a-f]{16}_[A-Za-z0-9_-]{20,}");
     private static final Pattern BEARER = Pattern.compile("[Bb]earer\\s+[A-Za-z0-9._~+/=-]{20,}");
     private static final Pattern PEM = Pattern.compile("-----BEGIN [A-Z ]+-----");
-    private static final String[] SECRET_ENV = {"KEYSTORE_PASSWORD", "AUTOMATION_CLIENT_SECRET", "BFF_CLIENT_SECRET", "KEYCLOAK_AS_CLIENT_SECRET", "MANAGEMENT_PASSWORD",
+    private static final String[] SECRET_ENV = {"GATEWAY_EXCHANGE_SECRET", "SERVICE_A_CLIENT_SECRET", "AUTOMATION_CLIENT_SECRET", "BFF_CLIENT_SECRET", "KEYCLOAK_AS_CLIENT_SECRET", "MANAGEMENT_PASSWORD",
             "USER_ALICE_PASSWORD", "USER_BOB_PASSWORD", "USER_VICTOR_PASSWORD", "USER_CAROL_PASSWORD", "USER_DANA_PASSWORD"};
 
     private final List<String> extraSecrets = new ArrayList<>();

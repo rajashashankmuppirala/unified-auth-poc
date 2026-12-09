@@ -19,7 +19,7 @@ public final class GatewayMetrics {
     public static HttpResponse<String> raw(String path, boolean authenticated) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(Gateway.BASE + path)).GET();
         if (authenticated) b.header("Authorization", basic());
-        return Tls.client().send(b.build(), HttpResponse.BodyHandlers.ofString());
+        return HttpClients.client().send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     /** the COUNT of a timer or counter with one tag, or 0 when it does not exist yet */

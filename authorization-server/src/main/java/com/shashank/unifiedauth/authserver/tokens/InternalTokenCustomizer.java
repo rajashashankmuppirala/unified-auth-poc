@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenExchangeAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
@@ -36,7 +35,7 @@ public class InternalTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodin
     }
 
     static boolean isWorkload(JwtEncodingContext ctx) {
-        return ctx.getRegisteredClient().getClientAuthenticationMethods().contains(ClientAuthenticationMethod.TLS_CLIENT_AUTH);
+        return ctx.getRegisteredClient().getAuthorizationGrantTypes().contains(org.springframework.security.oauth2.core.AuthorizationGrantType.TOKEN_EXCHANGE);
     }
 
     private void exchangeToken(JwtEncodingContext ctx) {

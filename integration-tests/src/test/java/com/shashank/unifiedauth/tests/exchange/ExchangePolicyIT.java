@@ -14,11 +14,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** T083 (flow 3 and the exchange negatives) from the backend network, over real mutual TLS, with real tokens. */
+/** T083 (flow 3 and the exchange negatives) from the backend network, with real tokens and OAuth client credentials. */
 @Tag("private")
 class ExchangePolicyIT {
 
-    final OAuthTestClient gatewayClient = as("api-gateway.p12");
+    final OAuthTestClient gatewayClient = as("api-gateway");
 
     @Test
     void theGatewayExchangesAUserTokenForAServiceATokenAndItIsSignedByTheIssuer() throws Exception {
@@ -29,7 +29,7 @@ class ExchangePolicyIT {
         var t = TokenInspector.of((String) r.json().get("access_token")).verifiedWith(gatewayClient.jwks());
         var c = t.claims();
         assertThat(t.type()).isEqualTo("at+jwt");
-        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(c.getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
         assertThat(c.getAudience()).containsExactly("service-a");
         assertThat(c.getSubject()).isEqualTo("usr_00000000-0000-0000-0000-000000000001");
         assertThat(c.getStringClaim("client_id")).isEqualTo("api-gateway");
@@ -52,10 +52,10 @@ class ExchangePolicyIT {
     @Test
     void clientsThatAreNotTheGatewayAreRefused() throws Exception {
         String external = Gateway.userToken("alice", "USER_ALICE_PASSWORD", "openid project:read");
-        assertThat(error(exchange(as("service-a.p12"), "service-a", external, "service-b", "report:read"))).as("service-a may only delegate a Gateway-obtained INTERNAL token (Phase 5); an external token is not a subject for it").isEqualTo("invalid_target");
-        assertThat(error(exchange(as("service-b.p12"), "service-b", external, "service-a", "project:read"))).as("service-b has no exchange grant").isEqualTo("unauthorized_client");
-        assertThat(exchange(as("intruder.p12"), "api-gateway", external, "service-a", "project:read").status()).as("a trusted but unregistered certificate cannot claim api-gateway").isEqualTo(401);
-        assertThat(exchange(as("service-b.p12"), "api-gateway", external, "service-a", "project:read").status()).as("service-b's certificate cannot act as api-gateway").isEqualTo(401);
+        assertThat(error(exchange(as("service-a"), "service-a", external, "service-b", "report:read"))).as("service-a may only delegate a Gateway-obtained INTERNAL token (Phase 5); an external token is not a subject for it").isEqualTo("invalid_target");
+        assertThat(error(exchange(as("service-b"), "service-b", external, "service-a", "project:read"))).as("Service B is unregistered").isEqualTo("invalid_client");
+        assertThat(exchange(as("intruder"), "api-gateway", external, "service-a", "project:read").status()).as("an unregistered client cannot claim api-gateway").isEqualTo(401);
+        assertThat(exchange(as("service-b"), "api-gateway", external, "service-a", "project:read").status()).as("Service B has no client credentials").isEqualTo(401);
     }
 
     @Test
@@ -110,15 +110,15 @@ class ExchangePolicyIT {
     @Test
     void serviceAGetsAMachineTokenForServiceBAndServiceBGetsNothing() throws Exception {
         Map<String, String> f = new LinkedHashMap<>(); f.put("grant_type", "client_credentials"); f.put("client_id", "service-a"); f.put("scope", "report:system");
-        var ok = as("service-a.p12").post(Exchange.PRIVATE + "/oauth2/token", f);
+        var ok = as("service-a").post(Exchange.PRIVATE + "/oauth2/token", f);
         assertThat(ok.status()).as(ok.body()).isEqualTo(200);
         var c = TokenInspector.of((String) ok.json().get("access_token")).claims();
         assertThat(c.getAudience()).containsExactly("service-b");
         assertThat(c.getStringClaim("token_use")).isEqualTo("internal");
         assertThat(c.getClaim("act")).isNull();
         Map<String, String> b = new LinkedHashMap<>(); b.put("grant_type", "client_credentials"); b.put("client_id", "service-b");
-        assertThat(error(as("service-b.p12").post(Exchange.PRIVATE + "/oauth2/token", b))).isEqualTo("unauthorized_client");
+        assertThat(error(as("service-b").post(Exchange.PRIVATE + "/oauth2/token", b))).isEqualTo("invalid_client");
         f.put("scope", "report:read");
-        assertThat(error(as("service-a.p12").post(Exchange.PRIVATE + "/oauth2/token", f))).isEqualTo("invalid_scope");
+        assertThat(error(as("service-a").post(Exchange.PRIVATE + "/oauth2/token", f))).isEqualTo("invalid_scope");
     }
 }

@@ -17,9 +17,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.ssl.DefaultSslBundleRegistry;
-import org.springframework.boot.ssl.SslBundle;
-import org.springframework.boot.ssl.SslStoreBundle;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -32,6 +29,7 @@ class DelegationClientTest {
     static final String INCOMING = "incoming.internal.token";
     HttpServer server;
     final List<String> tokenForms = new CopyOnWriteArrayList<>();
+    final List<String> tokenAuthHeaders = new CopyOnWriteArrayList<>();
     final List<String> bAuthHeaders = new CopyOnWriteArrayList<>();
     volatile int tokenStatus = 200, bStatus = 200, bDelayMillis = 0;
 
@@ -39,6 +37,7 @@ class DelegationClientTest {
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/token", x -> {
+            tokenAuthHeaders.add(String.valueOf(x.getRequestHeaders().getFirst("Authorization")));
             tokenForms.add(new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] out = (tokenStatus == 200 ? "{\"access_token\":\"NEW-SERVICE-B-TOKEN\",\"token_type\":\"Bearer\"}" : "{\"error\":\"invalid_target\"}").getBytes(StandardCharsets.UTF_8);
             x.getResponseHeaders().add("Content-Type", "application/json");
@@ -66,10 +65,8 @@ class DelegationClientTest {
     void stop() { server.stop(0); SecurityContextHolder.clearContext(); }
 
     DelegationClient client(Duration read) {
-        var registry = new DefaultSslBundleRegistry();
-        registry.registerBundle("workload", SslBundle.of(SslStoreBundle.NONE));
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new DelegationClient(new DelegationProperties("service-a", "workload", base + "/token", base + "/service-b", Duration.ofSeconds(1), read), registry);
+        return new DelegationClient(new DelegationProperties("service-a", "test-only-secret", base + "/token", base + "/service-b", Duration.ofSeconds(1), read));
     }
 
     @Test
@@ -78,8 +75,10 @@ class DelegationClientTest {
         String token = c.delegatedToken("report:read");
         assertThat(token).isEqualTo("NEW-SERVICE-B-TOKEN");
         String form = tokenForms.get(0);
-        assertThat(form).contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange").contains("client_id=service-a").contains("audience=service-b")
+        assertThat(form).contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange").contains("audience=service-b").doesNotContain("client_id=")
                 .contains("scope=report%3Aread").contains("subject_token=" + INCOMING).doesNotContain("actor_token").doesNotContain("resource=");
+        assertThat(tokenAuthHeaders).containsExactly("Basic " + java.util.Base64.getEncoder()
+                .encodeToString("service-a:test-only-secret".getBytes(StandardCharsets.UTF_8)));
         var reports = c.callServiceB(token, HttpMethod.GET, "/api/reports", null, new ParameterizedTypeReference<List<Map<String, Object>>>() { });
         assertThat(reports).hasSize(1);
         assertThat(bAuthHeaders).containsExactly("Bearer NEW-SERVICE-B-TOKEN");

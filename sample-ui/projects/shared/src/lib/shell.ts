@@ -34,7 +34,7 @@ export interface NavLink { label: string; path: string; scope?: string }
       </div>
     </header>
     <main class="page"><ng-content /></main>
-    <footer class="foot">Unified Authentication Gateway POC &middot; development certificates and data only</footer>
+    <footer class="foot">Unified Authentication Gateway POC &middot; local development data only</footer>
   `,
 })
 export class ShellComponent {

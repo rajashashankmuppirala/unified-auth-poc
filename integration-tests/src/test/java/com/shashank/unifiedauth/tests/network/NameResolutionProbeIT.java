@@ -16,13 +16,13 @@ import org.junit.jupiter.api.Test;
 @Tag("probe")
 class NameResolutionProbeIT {
 
-    static final Set<String> ALL = Set.of("auth.uagp.test", "idp.uagp.test", "app-a.uagp.test", "app-b.uagp.test",
-            "bff.uagp.test", "auth.uagp.internal", "tomcat.uagp.internal");
+    static final Set<String> ALL = Set.of("auth.uagp.localhost", "idp.uagp.localhost", "app-a.uagp.localhost", "app-b.uagp.localhost",
+            "bff.uagp.localhost", "auth.uagp.internal", "tomcat.uagp.internal");
 
     /** names a role must resolve; every other name in ALL must NOT resolve */
     static final Map<String, Set<String>> MUST_RESOLVE = Map.of(
-            "public", Set.of("auth.uagp.test", "idp.uagp.test", "app-a.uagp.test", "app-b.uagp.test", "bff.uagp.test"),
-            "private", Set.of("auth.uagp.test", "auth.uagp.internal", "tomcat.uagp.internal"),
+            "public", Set.of("auth.uagp.localhost", "idp.uagp.localhost", "app-a.uagp.localhost", "app-b.uagp.localhost", "bff.uagp.localhost"),
+            "private", Set.of("auth.uagp.localhost", "auth.uagp.internal", "tomcat.uagp.internal"),
             "cross", ALL);
 
     @Test
@@ -46,8 +46,8 @@ class NameResolutionProbeIT {
     @Test
     void crossRunnerResolvesKeycloakGatewayAndPrivateAuthorizationServer() {
         if (!"cross".equals(System.getenv("RUNNER_ROLE"))) return;
-        assertThat(resolves("idp.uagp.test")).isTrue();
-        assertThat(resolves("app-a.uagp.test")).isTrue();
+        assertThat(resolves("idp.uagp.localhost")).isTrue();
+        assertThat(resolves("app-a.uagp.localhost")).isTrue();
         assertThat(resolves("auth.uagp.internal")).isTrue();
     }
 

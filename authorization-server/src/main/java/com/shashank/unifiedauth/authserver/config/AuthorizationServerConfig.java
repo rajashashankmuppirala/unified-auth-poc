@@ -16,7 +16,6 @@ import com.shashank.unifiedauth.authserver.tokens.InternalTokenCustomizer;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import com.shashank.unifiedauth.authserver.exchange.ExchangeAuthenticationConverter;
 import com.shashank.unifiedauth.authserver.exchange.ExchangeAuthenticationProvider;
@@ -87,12 +86,6 @@ public class AuthorizationServerConfig {
         return Clock.systemUTC();
     }
 
-    /** RFC 8705 §5: where mutual-TLS clients should send their requests. The issuer itself is unchanged. */
-    private static Map<String, String> mtlsAliases(ListenerProperties p) {
-        String base = "https://" + p.privateHost() + ":" + p.privatePort();
-        return Map.of("token_endpoint", base + "/oauth2/token", "introspection_endpoint", base + "/oauth2/introspect");
-    }
-
     @Bean
     AuthorizationServerSettings authorizationServerSettings(UagpProperties props) {
         return AuthorizationServerSettings.builder().issuer(props.issuer()).build();     // one canonical issuer for every caller
@@ -122,7 +115,7 @@ public class AuthorizationServerConfig {
     @Order(1)
     SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, UserRepository users, RegisteredClientRepository clients,
                                                                UserInfoMapper userInfoMapper, CorsConfigurationSource cors, Set<String> federationRegistrationIds,
-                                                               AuthorizationServerSettings settings, UagpProperties props, ListenerGuard listeners, ListenerProperties listenerProps,
+                                                               AuthorizationServerSettings settings, UagpProperties props, ListenerGuard listeners,
                                                                ExchangeProperties exchangeProps, ExchangePolicy exchangePolicy, List<SubjectResolver> resolvers, Clock clock, PatService patService,
                                                                com.shashank.unifiedauth.authserver.logout.FederatedLogoutHandler logoutHandler,
                                                                com.shashank.unifiedauth.authserver.exchange.OAuthSubjectResolver oauthResolver) throws Exception {
@@ -131,9 +124,7 @@ public class AuthorizationServerConfig {
             as.oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo.userInfoMapper(userInfoMapper))
                 .logoutEndpoint(logout -> logout
                     .logoutRequestConverters(list -> list.add(0, logoutHandler.upstreamHintCapture()))      // remember the upstream hint BEFORE the session ends
-                    .logoutResponseHandler(logoutHandler))
-                .providerConfigurationEndpoint(pc -> pc.providerConfigurationCustomizer(b -> b.claim("mtls_endpoint_aliases", mtlsAliases(listenerProps)))))
-              .authorizationServerMetadataEndpoint(m -> m.authorizationServerMetadataCustomizer(b -> b.claim("mtls_endpoint_aliases", mtlsAliases(listenerProps))))
+                    .logoutResponseHandler(logoutHandler)))
               .tokenEndpoint(te -> te
                   .accessTokenRequestConverters(list -> {
                       list.removeIf(cv -> cv instanceof OAuth2TokenExchangeAuthenticationConverter);                       // built-in converter out (spike 2)

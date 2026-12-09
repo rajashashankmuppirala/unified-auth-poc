@@ -21,9 +21,8 @@ import java.util.TreeSet;
  * @param permissions   hash of the source's current effective scopes and roles
  * @param tenant        tenant context, or "-" when there is none
  * @param actor         the acting client (api-gateway)
- * @param binding       the certificate context the token will be bound to (thumbprint), or "-"
  */
-public record TokenCacheKey(String credential, String principal, String audience, String scopes, String permissions, String tenant, String actor, String binding) {
+public record TokenCacheKey(String credential, String principal, String audience, String scopes, String permissions, String tenant, String actor) {
 
     public static String canonical(Collection<String> scopes) { return String.join(" ", new TreeSet<>(scopes)); }
 
@@ -36,9 +35,9 @@ public record TokenCacheKey(String credential, String principal, String audience
         }
     }
 
-    public static TokenCacheKey of(CredentialFingerprint fingerprints, GatewayAuthentication auth, RouteProperties.Route route, String permissions, String actor, String binding) {
+    public static TokenCacheKey of(CredentialFingerprint fingerprints, GatewayAuthentication auth, RouteProperties.Route route, String permissions, String actor) {
         var p = auth.gatewayPrincipal();
         return new TokenCacheKey(fingerprints.of((String) auth.getCredentials()), p.id(), route.audience(), canonical(route.exchangeScopes()), permissions,
-                p.tenant() == null || p.tenant().isBlank() ? "-" : p.tenant(), actor, binding == null || binding.isBlank() ? "-" : binding);
+                p.tenant() == null || p.tenant().isBlank() ? "-" : p.tenant(), actor);
     }
 }

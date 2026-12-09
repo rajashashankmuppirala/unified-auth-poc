@@ -13,7 +13,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -24,7 +23,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * PAT authentication (T107, FR-015, FR-016, ADR-0005): a {@code pat_}-prefixed value is introspected on the Authorization Server's PRIVATE endpoint with the
- * Gateway certificate. Inactive means 401 and there is no fallback to another mechanism. If introspection cannot be performed the credential was not judged,
+ * Gateway client secret. Inactive means 401 and there is no fallback to another mechanism. If introspection cannot be performed the credential was not judged,
  * so the answer is 503. The raw PAT stays in the authentication's credentials for the exchange step only and is never forwarded.
  */
 @Component
@@ -35,10 +34,10 @@ public class PatIntrospector implements PatAuthenticator {
     private final RestClient client;
     private final ExchangeProperties props;
 
-    public PatIntrospector(ExchangeProperties props, SslBundles bundles) {
+    public PatIntrospector(ExchangeProperties props) {
         this.props = props;
         this.client = RestClient.builder().requestFactory(ClientHttpRequestFactoryBuilder.detect()
-                .build(HttpClientSettings.ofSslBundle(bundles.getBundle(props.sslBundle())).withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5)))).build();
+                .build(HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(5)))).build();
     }
 
     @Override
@@ -48,8 +47,7 @@ public class PatIntrospector implements PatAuthenticator {
         try {
             var form = new LinkedMultiValueMap<String, String>();
             form.add("token", token);
-            form.add("client_id", props.clientId());
-            body = client.post().uri(props.introspectionUri()).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map.class);
+            body = client.post().uri(props.introspectionUri()).headers(h -> h.setBasicAuth(props.clientId(), props.clientSecret())).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map.class);
         } catch (RuntimeException e) {
             log.warn("PAT introspection could not be performed: {}", com.shashank.unifiedauth.gateway.exchange.TokenExchangeClient.describe(e));
             throw new GatewayProblems.AuthenticationUnavailable("introspection unavailable");

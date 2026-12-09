@@ -8,8 +8,6 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
-import org.springframework.boot.ssl.SslBundles;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
@@ -24,8 +22,8 @@ import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Service A acting for someone else (T137, T138, FR-037, FR-038, FR-060). It authenticates to the Authorization Server's private listener with its own
- * certificate (tls_client_auth, client id {@code service-a}), exchanges the token it RECEIVED for one addressed to Service B, and calls Service B with the
- * NEW token over mutual TLS. The incoming token is used only as the exchange's subject and never appears in the call to Service B. Scopes are named here,
+ * client secret ({@code service-a}), exchanges the token it RECEIVED for one addressed to Service B, and calls Service B with the
+ * new token. The incoming token is used only as the exchange's subject and never appears in the call to Service B. Scopes are named here,
  * explicitly, per operation; the Authorization Server independently refuses anything the user, the route or the policy does not allow.
  */
 @Component
@@ -39,8 +37,7 @@ public class DelegationClient {
     private final java.util.function.Supplier<RestClient> restSupplier;
     private final DelegationProperties props;
 
-    /** the HTTP client (and with it the workload key store) is built on first use: the application starts, and its own tests run, without outbound identity */
-    public DelegationClient(DelegationProperties props, SslBundles bundles) {
+    public DelegationClient(DelegationProperties props) {
         this.props = props;
         this.restSupplier = new java.util.function.Supplier<>() {
             private volatile RestClient built;
@@ -49,7 +46,7 @@ public class DelegationClient {
                 if (r == null) {
                     synchronized (this) {
                         if (built == null) built = RestClient.builder().requestFactory(ClientHttpRequestFactoryBuilder.detect()
-                                .build(HttpClientSettings.ofSslBundle(bundles.getBundle(props.sslBundle())).withTimeouts(props.connectTimeout(), props.readTimeout()))).build();
+                                .build(HttpClientSettings.defaults().withTimeouts(props.connectTimeout(), props.readTimeout()))).build();
                         r = built;
                     }
                 }
@@ -71,7 +68,6 @@ public class DelegationClient {
     public String delegatedToken(String scope) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", TOKEN_EXCHANGE);
-        form.add("client_id", props.clientId());
         form.add("subject_token", incomingToken());
         form.add("subject_token_type", ACCESS_TOKEN_TYPE);
         form.add("audience", "service-b");
@@ -91,7 +87,6 @@ public class DelegationClient {
     public String machineToken(String scope) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "client_credentials");
-        form.add("client_id", props.clientId());
         form.add("scope", scope);
         try {
             String token = tokenRequest(form, "machine");
@@ -105,7 +100,7 @@ public class DelegationClient {
 
     private String tokenRequest(LinkedMultiValueMap<String, String> form, String what) {
         try {
-            Map<String, Object> body = rest().post().uri(props.tokenUri()).contentType(MediaType.APPLICATION_FORM_URLENCODED).headers(this::correlation).body(form)
+            Map<String, Object> body = rest().post().uri(props.tokenUri()).contentType(MediaType.APPLICATION_FORM_URLENCODED).headers(h -> { h.setBasicAuth(props.clientId(), props.clientSecret()); correlation(h); }).body(form)
                     .retrieve().body(new ParameterizedTypeReference<Map<String, Object>>() { });
             Object token = body == null ? null : body.get("access_token");
             if (!(token instanceof String s) || s.isBlank()) throw DelegationErrorHandler.unavailable();

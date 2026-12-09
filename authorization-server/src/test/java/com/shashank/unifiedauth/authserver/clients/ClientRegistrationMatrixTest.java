@@ -66,13 +66,13 @@ class ClientRegistrationMatrixTest {
     }
 
     static RegisteredClient build(UagpProperties p, String id) {
-        return ClientRegistrationSeeder.toRegisteredClient(id, p.clients().get(id), "{noop}x", false);
+        return ClientRegistrationSeeder.toRegisteredClient(id, p.clients().get(id), "{noop}x");
     }
 
     @Test
-    void theMatrixAndConfigurationListTheSameSevenClients() throws Exception {
+    void theMatrixAndConfigurationListTheSameSixClients() throws Exception {
         assertThat(matrix()).extracting(Row::clientId).containsExactlyInAnyOrderElementsOf(props().clients().keySet());
-        assertThat(props().clients()).hasSize(7);
+        assertThat(props().clients()).hasSize(6);
     }
 
     @Test
@@ -92,14 +92,14 @@ class ClientRegistrationMatrixTest {
         UagpProperties p = props();
         for (String id : List.of("spa-app-a", "spa-app-b")) {
             UagpProperties.Client cfg = p.clients().get(id);
-            RegisteredClient c = ClientRegistrationSeeder.toRegisteredClient(id, cfg, null, false);
+            RegisteredClient c = ClientRegistrationSeeder.toRegisteredClient(id, cfg, null);
             assertThat(c.getClientSecret()).as("%s has no secret", id).isNull();
             assertThat(c.getClientSettings().isRequireProofKey()).isTrue();
-            assertThat(c.getRedirectUris()).hasSize(1).allMatch(u -> u.startsWith("https://app-") && u.endsWith("/callback") && !u.contains("*"));
+            assertThat(c.getRedirectUris()).hasSize(1).allMatch(u -> u.startsWith("http://app-") && u.endsWith("/callback") && !u.contains("*"));
             assertThat(c.getAuthorizationGrantTypes()).containsExactly(AuthorizationGrantType.AUTHORIZATION_CODE);   // no refresh token grant, no exchange
         }
-        assertThat(build(p, "spa-app-a").getRedirectUris()).containsExactly("https://app-a.uagp.test:8443/callback");
-        assertThat(build(p, "spa-app-b").getRedirectUris()).containsExactly("https://app-b.uagp.test:8443/callback");
+        assertThat(build(p, "spa-app-a").getRedirectUris()).containsExactly("http://app-a.uagp.localhost:8080/callback");
+        assertThat(build(p, "spa-app-b").getRedirectUris()).containsExactly("http://app-b.uagp.localhost:8080/callback");
     }
 
     @Test
@@ -111,12 +111,12 @@ class ClientRegistrationMatrixTest {
     }
 
     @Test
-    void workloadClientsUseTlsClientAuthWithTheExactCertificateSubject() throws Exception {
+    void workloadClientsUseSeparateClientSecrets() throws Exception {
         UagpProperties p = props();
-        for (String id : List.of("api-gateway", "service-a", "service-b")) {
+        for (String id : List.of("api-gateway", "service-a")) {
             RegisteredClient c = build(p, id);
-            assertThat(c.getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.TLS_CLIENT_AUTH);
-            assertThat(c.getClientSettings().getX509CertificateSubjectDN()).isEqualTo("CN=" + id + ",OU=workload,O=uagp");
+            assertThat(c.getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
+            assertThat(c.getClientSecret()).isNotBlank();
         }
     }
 
@@ -124,7 +124,7 @@ class ClientRegistrationMatrixTest {
     void tokenLifetimesAndRefreshBehaviourMatchTheMatrix() throws Exception {
         UagpProperties p = props();
         for (String id : List.of("spa-app-a", "spa-app-b", "gateway-bff", "external-automation-client")) assertThat(build(p, id).getTokenSettings().getAccessTokenTimeToLive().toSeconds()).as(id).isEqualTo(300);
-        for (String id : List.of("api-gateway", "service-a", "service-b")) assertThat(build(p, id).getTokenSettings().getAccessTokenTimeToLive().toSeconds()).as(id).isEqualTo(120);
+        for (String id : List.of("api-gateway", "service-a")) assertThat(build(p, id).getTokenSettings().getAccessTokenTimeToLive().toSeconds()).as(id).isEqualTo(120);
         assertThat(build(p, "gateway-bff").getTokenSettings().getRefreshTokenTimeToLive().toMinutes()).isEqualTo(30);
         assertThat(build(p, "gateway-bff").getTokenSettings().isReuseRefreshTokens()).as("refresh tokens rotate").isFalse();
     }
@@ -134,15 +134,15 @@ class ClientRegistrationMatrixTest {
         UagpProperties p = props();
         assertThat(build(p, "spa-app-b").getScopes()).doesNotContain("project:read", "project:write", "pat:manage", "identity:admin");
         assertThat(build(p, "external-automation-client").getScopes()).containsExactly("report:read");
-        assertThat(build(p, "service-b").getScopes()).isEmpty();
+        assertThat(p.clients()).doesNotContainKey("service-b");
         assertThat(build(p, "external-automation-client").getAuthorizationGrantTypes()).containsExactly(AuthorizationGrantType.CLIENT_CREDENTIALS);
     }
 
     @Test
-    void certificateBindingIsOffUnlessTheModeIsEnabledAndOnlyForBindableClients() throws Exception {
+    void workloadTokensAreBearerTokens() throws Exception {
         UagpProperties p = props();
         assertThat(build(p, "api-gateway").getTokenSettings().isX509CertificateBoundAccessTokens()).isFalse();
-        assertThat(ClientRegistrationSeeder.toRegisteredClient("api-gateway", p.clients().get("api-gateway"), "{noop}x", true).getTokenSettings().isX509CertificateBoundAccessTokens()).isTrue();
-        assertThat(ClientRegistrationSeeder.toRegisteredClient("spa-app-a", p.clients().get("spa-app-a"), null, true).getTokenSettings().isX509CertificateBoundAccessTokens()).isFalse();
+        assertThat(ClientRegistrationSeeder.toRegisteredClient("api-gateway", p.clients().get("api-gateway"), "{noop}x").getTokenSettings().isX509CertificateBoundAccessTokens()).isFalse();
+        assertThat(ClientRegistrationSeeder.toRegisteredClient("spa-app-a", p.clients().get("spa-app-a"), null).getTokenSettings().isX509CertificateBoundAccessTokens()).isFalse();
     }
 }

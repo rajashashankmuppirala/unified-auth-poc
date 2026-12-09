@@ -89,7 +89,7 @@ public class BffChainConfig {
     SecurityFilterChain bffSessionApiChain(HttpSecurity http, BffProperties p, RouteTable routes, GatewayEvents events, BffSessionService sessions, BffSessionPolicy policy,
                                            AuthenticationManager bearerAuthenticationManager) throws Exception {
         CookieCsrfTokenRepository csrfCookie = CookieCsrfTokenRepository.withHttpOnlyFalse();           // Angular reads XSRF-TOKEN and echoes it as X-XSRF-TOKEN
-        csrfCookie.setCookieCustomizer(c -> c.secure(true).sameSite("Lax").path("/"));
+        csrfCookie.setCookieCustomizer(c -> c.secure(false).sameSite("Lax").path("/"));
         http.securityMatcher(onHost(p, "/bff/", "/ui-api/"))
             .csrf(c -> c.csrfTokenRepository(csrfCookie).csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> BffProblems.write(res, 401, "Authentication is required.")).accessDeniedHandler(GatewayProblems.DENIED))
@@ -113,7 +113,7 @@ public class BffChainConfig {
 
     /**
      * The SPA arrangement of Spring Security's documentation: a token sent as a HEADER (what Angular does, read from the XSRF-TOKEN cookie) is compared as is, anything rendered into a
-     * page would be XOR-masked against BREACH. The cookie repository above is what sets Secure, SameSite=Lax and the readable (non-HttpOnly) flag.
+     * page would be XOR-masked against BREACH. The cookie repository above is what sets SameSite=Lax and the readable (non-HttpOnly) flag.
      */
     static final class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler {
         private final CsrfTokenRequestHandler plain = new CsrfTokenRequestAttributeHandler();

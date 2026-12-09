@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.shashank.unifiedauth.tests.support.Gateway;
 import com.shashank.unifiedauth.tests.support.GatewayMetrics;
 import com.shashank.unifiedauth.tests.support.OAuthTestClient;
-import com.shashank.unifiedauth.tests.support.Tls;
+import com.shashank.unifiedauth.tests.support.HttpClients;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -44,7 +44,7 @@ class CredentialLeakScanIT {
     private String get(String url, String... headers) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url)).GET();
         for (int i = 0; i < headers.length; i += 2) b.header(headers[i], headers[i + 1]);
-        HttpResponse<String> r = Tls.client().send(b.build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = HttpClients.client().send(b.build(), HttpResponse.BodyHandlers.ofString());
         return r.statusCode() + "\n" + r.headers().map() + "\n" + r.body();
     }
 

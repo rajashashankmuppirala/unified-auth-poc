@@ -24,7 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Chain 2 (T102, FR-012, SEC-011): the identity API under {@code /api/**} (served on the private listener only). Internal tokens are checked with the
  * starter's own validator classes: issuer, timestamps, {@code typ}, audience {@code identity-api}, {@code token_use=internal}, allowed caller
- * {@code api-gateway}, plus the always-on presenter check against the connection certificate. The Authorization Server verifies its own tokens locally
+ * {@code api-gateway}, with the signed actor and client claims checked for consistency. The Authorization Server verifies its own tokens locally
  * with its own keys. Stateless; CSRF is off on this chain only because it reads no cookie and keeps no session.
  */
 @Configuration
