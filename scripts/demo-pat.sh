@@ -17,7 +17,8 @@ echo "downstream view with the PAT:"; gw_curl -H "Authorization: Bearer $PAT" "$
 printf 'PAT write attempt (not in its scopes) -> %s\n' "$(gw_curl -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $PAT" -H 'Content-Type: application/json' -d '{"name":"x"}' "$GW/api/projects")"
 printf 'PAT managing PATs                     -> %s\n' "$(gw_curl -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PAT" "$GW/api/pats")"
 say "listing: metadata only, never the value or a hash"
-gw_curl -H "Authorization: Bearer $U" "$GW/api/pats" | python3 -m json.tool | grep -E '"(id|name|lookupId|scopes|status)"|^\s+"(project|report)' | head -12
+# Keep reading after the display limit so pipefail cannot interrupt revocation.
+gw_curl -H "Authorization: Bearer $U" "$GW/api/pats" | python3 -m json.tool | grep -E '"(id|name|lookupId|scopes|status)"|^\s+"(project|report)' | sed -n '1,12p'
 say "9. revoke"; printf 'DELETE /api/pats/%s -> %s\n' "$ID" "$(gw_curl -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $U" "$GW/api/pats/$ID")"
 say "10. the next attempt with the revoked PAT"
 gw_curl -i -H "Authorization: Bearer $PAT" "$GW/api/projects" | grep -iE '^(HTTP|www-authenticate)' | tr -d '\r'
