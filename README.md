@@ -56,6 +56,22 @@ Service B defaults every other path to the Gateway. The internal paths have no G
 
 The audience identifies **which service should accept the token**. The issuer identifies **who signed it**. The signed client and actor claims describe the caller at issuance. This branch has no independent proof of which workload is presenting that bearer token on the HTTP connection.
 
+### Direct testing on localhost
+
+The token allowlist is configurable in the service's `platform.security` settings. For Service B, `allowed-callers` lists the signed client IDs its JWT decoder accepts, `default-caller` selects the caller for ordinary paths, and `caller-routes` sets exceptions per path. Rebuild the WAR and image after changing those settings. Adding a client ID to the list only works if the Authorization Server is also configured to issue that client a token for the service.
+
+For direct testing, keep the JWT policy and publish Tomcat to loopback with the optional Compose file. The default hostname is `reports.uagp.localhost` and the default host port is `18082`. The override attaches Tomcat to a dedicated Docker bridge so Docker can publish the shared connector. Both service WARs are reachable on the loopback port. The private Authorization Server listener stays on the backend network.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --wait tomcat
+docker compose --profile tests build tests-private
+scripts/demo.sh direct
+```
+
+The demo maps the hostname to `127.0.0.1` and sends three requests to Service B. Expect `401` with no token, `401` with an external token for the Gateway, and `200` with an internal token for Service B issued to `api-gateway`. To use a different hostname, set `UAGP_DIRECT_HOST` for the demo. To change the port, set `UAGP_DIRECT_PORT` for both Compose and the demo. The hostname controls where the test connects. Choosing a hostname cannot grant access or replace a signed caller claim.
+
+Restore the default private-only connector with `docker compose up -d --wait tomcat`.
+
 ## Production trade-off
 
 You can avoid **application-managed certificates** by using managed HTTPS at ingress and having your platform handle internal transport encryption and workload identity. OAuth client secrets or platform workload identity can authenticate clients to the Authorization Server. Those credentials alone do not add proof of possession to a downstream bearer request. For that guarantee, use platform-managed mTLS with peer identity checks or implement sender-constrained tokens with a mechanism such as DPoP.
