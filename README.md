@@ -34,7 +34,7 @@ The Compose project is `uagp-edge`. Only the Gateway port, `127.0.0.1:9444`, is 
 | `https://idp.uagp.localhost:9444` | Upstream Keycloak browser login |
 | `https://bff.uagp.localhost:9444` | Optional BFF UI and session API, enabled by `UAGP_BFF=true scripts/start.sh` |
 
-Setup creates a self-signed Gateway certificate in the ignored `infrastructure/gateway-tls/out/` directory. The demos verify it with curl. For manual browsing, trust `gateway.crt` in a development browser profile or local trust store. The private key stays in the Gateway mount. Setup also generates the development passwords and client secrets in the ignored `.env`.
+Setup creates a local CA and a Gateway certificate in the ignored `infrastructure/gateway-tls/out/` directory. The demos trust `ca.crt`. For manual browsing, trust that same CA in a development browser profile or local trust store. The Gateway mounts only its serving material. Setup also generates the development passwords and client secrets in the ignored `.env`.
 
 Open App A and sign in as `alice` with `USER_ALICE_PASSWORD` from `.env`. Open App B in the same browser to see SSO. For upstream sign-in, choose Keycloak and use `erin` with `KC_USER_ERIN_PASSWORD`. To exercise delegation, open a project in App A and generate a report. The report records the user as owner and Service A as actor.
 
@@ -51,6 +51,25 @@ On an API request, the Gateway verifies the external JWT or introspects the PAT 
 | Service B `/api/internal/reports/rebuild` | `service-a` machine token with `report:system` |
 
 ## Certificate renewal and deployment
+
+### Rotate the local Gateway certificate
+
+```bash
+scripts/gateway-cert.sh --rotate
+```
+
+The script issues a new 30-day leaf certificate and key under the same local CA. A short-lived Compose helper atomically replaces a single PEM file containing the matched certificate and key in a Docker volume. The Gateway mounts that volume read-only, and the CA private key stays on the host. Spring Boot watches that directory and refreshes the Gateway's TLS configuration. Clients keep trusting the same CA.
+
+To automate the live verification, run `scripts/test-gateway-cert-rotation.sh` instead. It rotates the certificate, checks the served fingerprint for all five hostnames, compares the Gateway container and process identity, and keeps sending discovery and authenticated report requests during the switch. It then reruns the core demo and checks PAT revocation.
+
+If you already have a running stack from the earlier self-signed setup, initialize the new certificate directory and recreate the Gateway **once** to install the directory mount. Update any development browser trust to `ca.crt`. Subsequent leaf rotations use the same running Gateway.
+
+```bash
+scripts/gateway-cert.sh
+docker compose up -d --wait api-gateway
+```
+
+### Production renewal
 
 For a deployment, mount a CA-issued PEM chain and private key into the Gateway and set `EDGE_CERTIFICATE` and `EDGE_PRIVATE_KEY` to their Spring file locations. Use an ACME client or your platform to renew the certificate before it expires. The Gateway's PEM SSL bundle has `reload-on-update` enabled so embedded Tomcat can reload renewed files. When mounting externally rotated material, mount the containing directory and any symlink targets so the process can see file replacements. Configure the public hostnames, issuer, application redirects, and Keycloak URLs for your deployment. [Spring Boot PEM reload](https://docs.spring.io/spring-boot/reference/features/ssl.html#features.ssl.reloading)
 

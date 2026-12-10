@@ -10,8 +10,8 @@ spring:
         edge:
           reload-on-update: true
           keystore:
-            certificate: ${EDGE_CERTIFICATE:file:/edge-tls/gateway.crt}
-            private-key: ${EDGE_PRIVATE_KEY:file:/edge-tls/gateway.key}
+            certificate: ${EDGE_CERTIFICATE:file:/edge-tls/gateway.pem}
+            private-key: ${EDGE_PRIVATE_KEY:file:/edge-tls/gateway.pem}
 uagp:
   edge:
     idp-origin: https://idp.uagp.localhost:9444

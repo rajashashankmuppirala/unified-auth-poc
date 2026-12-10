@@ -25,8 +25,8 @@ public final class Browsers {
         return "--host-resolver-rules=" + String.join(", ", rules);
     }
 
-    private static String gatewayPin() throws Exception {
-        var key = com.shashank.unifiedauth.tests.support.HttpClients.gatewayCertificate().getPublicKey();
+    private static String gatewayCaPin() throws Exception {
+        var key = com.shashank.unifiedauth.tests.support.HttpClients.gatewayCaCertificate().getPublicKey();
         byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(key.getEncoded());
         return "--ignore-certificate-errors-spki-list=" + java.util.Base64.getEncoder().encodeToString(hash);
     }
@@ -35,7 +35,7 @@ public final class Browsers {
         if (browser == null) {
             try {
                 playwright = Playwright.create();
-                browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true).setArgs(List.of(hostResolverRules(), gatewayPin(), "--no-sandbox")));
+                browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true).setArgs(List.of(hostResolverRules(), gatewayCaPin(), "--no-sandbox")));
             } catch (Exception e) {
                 throw new IllegalStateException("could not start the browser: " + e.getMessage(), e);
             }

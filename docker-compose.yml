@@ -9,6 +9,7 @@ volumes:
   as-data: {}
   tomcat-data:
   as-keys: {}
+  gateway-tls: {}
   runner-m2: {}
 
 x-java-healthcheck: &tcp-health
@@ -68,22 +69,32 @@ services:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9100"]
       <<: *tcp-health
 
+  gateway-tls-publisher:
+    image: eclipse-temurin:21-jre
+    network_mode: none
+    entrypoint: ["/bin/sh", "/publish-gateway-tls.sh"]
+    volumes:
+      - ./scripts/publish-gateway-tls.sh:/publish-gateway-tls.sh:ro
+      - ./infrastructure/gateway-tls/out/serving:/tls-source:ro
+      - gateway-tls:/tls-volume
+
   api-gateway:
     build:
       context: .
       dockerfile: api-gateway/Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      EDGE_CERTIFICATE: ${EDGE_CERTIFICATE:-file:/edge-tls/gateway.crt}
-      EDGE_PRIVATE_KEY: ${EDGE_PRIVATE_KEY:-file:/edge-tls/gateway.key}
+      EDGE_CERTIFICATE: ${EDGE_CERTIFICATE:-file:/edge-tls/gateway.pem}
+      EDGE_PRIVATE_KEY: ${EDGE_PRIVATE_KEY:-file:/edge-tls/gateway.pem}
       UAGP_BFF_ENABLED: ${UAGP_BFF:-false}
       BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-}       # the confidential client's secret: server-side only
       GATEWAY_EXCHANGE_SECRET: ${GATEWAY_EXCHANGE_SECRET:?run scripts/setup.sh}
       MANAGEMENT_PASSWORD: ${MANAGEMENT_PASSWORD:-}   # operations credential for /actuator/metrics and /actuator/prometheus
       UAGP_TOKEN_CACHE_ENABLED: ${UAGP_CACHE:-false}
     volumes:
-      - ./infrastructure/gateway-tls/out/gateway.crt:/edge-tls/gateway.crt:ro
-      - ./infrastructure/gateway-tls/out/gateway.key:/edge-tls/gateway.key:ro
+      - gateway-tls:/edge-tls:ro
+    depends_on:
+      gateway-tls-publisher: { condition: service_completed_successfully }
     ports:
       - "127.0.0.1:9444:9444"
     networks:
@@ -135,7 +146,9 @@ services:
     volumes: &runner-volumes
       - .:/workspace
       - runner-m2:/root/.m2
-      - ./infrastructure/gateway-tls/out/gateway.crt:/edge-ca.pem:ro
+      - type: tmpfs
+        target: /workspace/infrastructure/gateway-tls/out
+      - ./infrastructure/gateway-tls/out/ca.crt:/edge-ca.pem:ro
     networks: [edge]
 
   tests-private:

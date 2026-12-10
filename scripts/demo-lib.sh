@@ -8,8 +8,8 @@ AS_PORT=9444
 GW_PORT=9444
 AS="https://auth.uagp.localhost:$AS_PORT"
 GW="https://app-a.uagp.localhost:$GW_PORT"
-EDGE_CA=infrastructure/gateway-tls/out/gateway.crt
-# Resolve local demo names and trust only the Gateway development certificate.
+EDGE_CA=infrastructure/gateway-tls/out/ca.crt
+# Resolve local demo names and trust only the Gateway development CA.
 as_curl() { curl -sS --cacert "$EDGE_CA" --resolve "auth.uagp.localhost:$AS_PORT:127.0.0.1" "$@"; }
 gw_curl() { curl -sS --cacert "$EDGE_CA" --resolve "app-a.uagp.localhost:$GW_PORT:127.0.0.1" "$@"; }
 short() { printf '%s...' "${1:0:24}"; }
