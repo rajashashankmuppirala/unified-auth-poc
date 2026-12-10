@@ -4,14 +4,15 @@ One **Authorization Server** issues every token. One **Gateway** authenticates e
 
 ## Implementation branches
 
-This README describes `main`, the mTLS implementation. Spring Cloud Gateway is its only published HTTPS entry point for UI, APIs, and sign-in. Downstream services validate JWTs and independently verify the presenting workload's certificate. The other branches retain token exchange and downstream JWT validation with different TLS setups.
+All three branches publish only Spring Cloud Gateway by default. The Gateway serves both Angular apps, routes API requests, and proxies browser sign-in to the Authorization Server and Keycloak. The backend services run on a private Docker network.
 
-| Implementation | What it demonstrates |
-|---|---|
-| [`certificate-free-http`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/certificate-free-http/README.md) | A local-only HTTP demo with no TLS certificates. The Gateway and Service A authenticate to the Authorization Server with separate OAuth client secrets. Downstream routes enforce a signed `client_id` allowlist, including dedicated delegation paths from Service A to Service B. An opt-in loopback port supports direct downstream testing. |
-| [`spring-gateway-https`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/spring-gateway-https/README.md) | Spring Cloud Gateway is the only published HTTPS listener. It serves both Angular apps and routes Authorization Server and Keycloak sign-in. The downstream services use private HTTP and the same route-specific JWT checks. Scripts generate and rotate the Gateway's development certificate, with live reload verified without restarting the Gateway. |
+| Branch | Client → Gateway | Gateway → sign-in backends | Internal API calls and token exchange | TLS certificates |
+|---|---|---|---|---|
+| `main` (this README) | HTTPS on port `8443` | HTTPS with server certificate verification | mTLS for workload calls to downstream services and the private Authorization Server | Gateway and backend server certificates, plus workload client certificates |
+| [`spring-gateway-https`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/spring-gateway-https/README.md) | HTTPS on `127.0.0.1:9444` | HTTP | HTTP | Gateway only. Scripts generate and rotate the development certificate with verified live reload. |
+| [`certificate-free-http`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/certificate-free-http/README.md) | HTTP on `127.0.0.1:8080` | HTTP | HTTP | None. The local demo offers an opt-in loopback port for direct downstream testing. |
 
-In both alternatives, the allowlist checks which client the Authorization Server issued the token to. A caller that can reach the downstream service and obtains a copy of a valid bearer token can still reuse it until expiry.
+All three retain token exchange and downstream JWT validation. On `main`, mTLS lets the downstream service independently verify the calling workload's certificate, with optional binding of the JWT to that certificate. On the HTTP backends, the Gateway and Service A authenticate to the Authorization Server with separate OAuth client secrets. Downstream services use signed `client_id` claims to enforce route-specific allowlists, including Service A's delegation routes into Service B. On those backends, a caller with network access and a copy of a valid bearer token can replay it until expiry.
 
 ## Contents
 
