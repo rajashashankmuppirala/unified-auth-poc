@@ -63,7 +63,7 @@ class ExchangeFlowTest {
         assertThat(body).containsEntry("issued_token_type", AT).containsEntry("token_type", "Bearer").doesNotContainKey("refresh_token");
         assertThat(((String) body.get("scope")).split(" ")).containsExactlyInAnyOrder("project:read", "report:read");
         JWTClaimsSet c = verified((String) body.get("access_token"));
-        assertThat(c.getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(c.getIssuer()).isEqualTo("http://auth.uagp.localhost:8080");
         assertThat(c.getAudience()).containsExactly("service-a");
         assertThat(c.getSubject()).isEqualTo("usr_00000000-0000-0000-0000-000000000001");
         assertThat(c.getStringClaim("client_id")).isEqualTo("api-gateway");
@@ -188,7 +188,7 @@ class ExchangeFlowTest {
     @Test
     void discoveryPublishesTheCanonicalIssuerAndPublicTokenEndpoint() throws Exception {
         Map<String, Object> d = map(mvc.perform(get("/.well-known/openid-configuration")).andReturn().getResponse().getContentAsString());
-        assertThat(d.get("issuer")).isEqualTo("http://auth.uagp.localhost:9100");
-        assertThat(d).containsEntry("token_endpoint", "http://auth.uagp.localhost:9100/oauth2/token").doesNotContainKey("mtls_endpoint_aliases");
+        assertThat(d.get("issuer")).isEqualTo("http://auth.uagp.localhost:8080");
+        assertThat(d).containsEntry("token_endpoint", "http://auth.uagp.localhost:8080/oauth2/token").doesNotContainKey("mtls_endpoint_aliases");
     }
 }

@@ -8,4 +8,4 @@ printf '\nApplication A: http://app-a.uagp.localhost:8080\nApplication B: http:/
 if [ "${UAGP_BFF:-false}" = true ]; then
   printf 'BFF: http://bff.uagp.localhost:8080\n'
 fi
-printf 'Authorization Server: http://auth.uagp.localhost:9100\nKeycloak: http://idp.uagp.localhost:8081\n'
+printf 'Authorization Server (via Gateway): http://auth.uagp.localhost:8080\nKeycloak (via Gateway): http://idp.uagp.localhost:8080\n'

@@ -53,7 +53,7 @@ class GatewayTimeoutTest {
     static class Slow {
         @Bean JwtDecoder jwtDecoder() throws Exception {
             NimbusJwtDecoder d = NimbusJwtDecoder.withPublicKey(GatewayFlowTest.KEY.toRSAPublicKey()).signatureAlgorithm(SignatureAlgorithm.RS256).validateType(false).build();
-            d.setJwtValidator(ExternalJwtValidators.forIssuer("http://auth.uagp.localhost:9100"));
+            d.setJwtValidator(ExternalJwtValidators.forIssuer("http://auth.uagp.localhost:8080"));
             return d;
         }
         @Bean TokenExchanger exchanger() { return (a, r) -> new TokenExchanger.Result("INTERNAL", r.audience()); }

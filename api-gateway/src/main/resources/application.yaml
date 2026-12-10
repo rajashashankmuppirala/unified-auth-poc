@@ -46,15 +46,16 @@ uagp:
     host: bff.uagp.localhost
     client-id: gateway-bff
     client-secret: ${BFF_CLIENT_SECRET:}
-    authorization-uri: http://auth.uagp.localhost:9100/oauth2/authorize
-    token-uri: http://auth.uagp.localhost:9100/oauth2/token
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
-    revocation-uri: http://auth.uagp.localhost:9100/oauth2/revoke
-    end-session-uri: http://auth.uagp.localhost:9100/connect/logout
+    issuer: ${uagp.auth.issuer-uri}
+    authorization-uri: http://auth.uagp.localhost:8080/oauth2/authorize
+    token-uri: http://auth.uagp.internal:9100/oauth2/token
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
+    revocation-uri: http://auth.uagp.internal:9100/oauth2/revoke
+    end-session-uri: http://auth.uagp.localhost:8080/connect/logout
     public-base: http://bff.uagp.localhost:8080
   auth:
-    issuer-uri: http://auth.uagp.localhost:9100
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    issuer-uri: http://auth.uagp.localhost:8080
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
   exchange:
     client-id: api-gateway
     client-secret: ${GATEWAY_EXCHANGE_SECRET:}

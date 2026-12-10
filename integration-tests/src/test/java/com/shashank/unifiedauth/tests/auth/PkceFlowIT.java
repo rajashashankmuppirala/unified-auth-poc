@@ -35,7 +35,7 @@ class PkceFlowIT {
         assertThat(res.json()).containsKeys("access_token", "id_token").doesNotContainKey("refresh_token");
         var at = TokenInspector.of((String) res.json().get("access_token")).verifiedWith(c.jwks());
         assertThat(at.type()).isEqualTo("at+jwt");
-        assertThat(at.claims().getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(at.claims().getIssuer()).isEqualTo("http://auth.uagp.localhost:8080");
         assertThat(at.claims().getAudience()).containsExactly("gateway-api");
         TokenInspector.of((String) res.json().get("id_token")).verifiedWith(c.jwks());
     }

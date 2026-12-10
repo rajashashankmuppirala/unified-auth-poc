@@ -1,6 +1,7 @@
 # Container profile. Secrets arrive as environment variables from .env (scripts/setup.sh); nothing secret is written here.
 server:
   port: 9100
+  forward-headers-strategy: framework
 spring:
   datasource:
     url: jdbc:h2:file:/data/uagp-as;DB_CLOSE_ON_EXIT=FALSE
@@ -23,10 +24,10 @@ uagp:
     providers:
       keycloak:
         name: Keycloak (upstream test provider)
-        issuer: http://idp.uagp.localhost:8081/realms/uagp
+        issuer: http://idp.uagp.localhost:8080/realms/uagp
         client-id: uagp-authorization-server
         secret-property: KEYCLOAK_AS_CLIENT_SECRET
-        authorization-uri: http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect/auth
-        token-uri: http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect/token
-        jwk-set-uri: http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect/certs
-        end-session-uri: http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect/logout
+        authorization-uri: http://idp.uagp.localhost:8080/realms/uagp/protocol/openid-connect/auth
+        token-uri: http://idp.uagp.internal:8081/realms/uagp/protocol/openid-connect/token
+        jwk-set-uri: http://idp.uagp.internal:8081/realms/uagp/protocol/openid-connect/certs
+        end-session-uri: http://idp.uagp.localhost:8080/realms/uagp/protocol/openid-connect/logout

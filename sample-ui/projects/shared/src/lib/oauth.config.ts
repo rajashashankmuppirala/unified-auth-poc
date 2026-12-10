@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 import { AuthConfig } from 'angular-oauth2-oidc';
 
 /** The Authorization Server's canonical issuer (the only third-party origin the apps talk to). */
-export const AUTHORITY = 'http://auth.uagp.localhost:9100';
+export const AUTHORITY = 'http://auth.uagp.localhost:8080';
 
 export interface SpaSettings {
   /** registered public client, such as spa-app-a */

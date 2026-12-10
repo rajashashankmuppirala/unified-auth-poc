@@ -30,8 +30,8 @@ import org.junit.jupiter.api.Test;
 @Tag("browser")
 class UpstreamTokenRejectionIT {
 
-    static final String KC = "http://idp.uagp.localhost:8081/realms/uagp/protocol/openid-connect";
-    static final String CALLBACK = "http://auth.uagp.localhost:9100/login/oauth2/code/keycloak";
+    static final String KC = "http://idp.uagp.localhost:8080/realms/uagp/protocol/openid-connect";
+    static final String CALLBACK = "http://auth.uagp.localhost:8080/login/oauth2/code/keycloak";
     static Browser browser;
 
     @BeforeAll
@@ -58,7 +58,7 @@ class UpstreamTokenRejectionIT {
         String code = query(location.get()).get("code");
         Map<String, String> form = new LinkedHashMap<>();
         form.put("grant_type", "authorization_code"); form.put("code", code); form.put("redirect_uri", CALLBACK); form.put("code_verifier", verifier);
-        var r = new OAuthTestClient().post(KC + "/token", form, "Authorization", OAuthTestClient.basic("uagp-authorization-server", env("KEYCLOAK_AS_CLIENT_SECRET")));
+        var r = new OAuthTestClient().post("http://idp.uagp.internal:8081/realms/uagp/protocol/openid-connect/token", form, "Authorization", OAuthTestClient.basic("uagp-authorization-server", env("KEYCLOAK_AS_CLIENT_SECRET")));
         assertThat(r.status()).as("Keycloak token endpoint").isEqualTo(200);
         return new String[] {(String) r.json().get("access_token"), (String) r.json().get("id_token")};
     }

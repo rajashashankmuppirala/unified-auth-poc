@@ -56,7 +56,7 @@ class BffSessionIT {
         String signIn(String user, String password, String idp) throws Exception {
             var oauth = new OAuthTestClient(http);
             String loc = get(BFF + "/oauth2/authorization/uagp").headers().firstValue("location").orElseThrow();
-            assertThat(loc).startsWith("http://auth.uagp.localhost:9100/oauth2/authorize?");
+            assertThat(loc).startsWith("http://auth.uagp.localhost:8080/oauth2/authorize?");
             var authorize = get(loc);                                                  // not signed in: to the sign-in form
             assertThat(authorize.headers().firstValue("location").orElse("")).as("status " + authorize.statusCode() + " " + authorize.body().replaceAll("\\s+", " ").substring(0, Math.min(300, authorize.body().length()))).contains("/login");
             var login = oauth.login(user, password);
@@ -188,7 +188,7 @@ class BffSessionIT {
         var hop = b.get(link);
         assertThat(hop.statusCode()).isEqualTo(302);
         String authorizationServer = hop.headers().firstValue("location").orElseThrow();
-        assertThat(authorizationServer).startsWith("http://auth.uagp.localhost:9100/connect/logout?id_token_hint=").contains("post_logout_redirect_uri=");
+        assertThat(authorizationServer).startsWith("http://auth.uagp.localhost:8080/connect/logout?id_token_hint=").contains("post_logout_redirect_uri=");
         assertThat(b.get(link).headers().firstValue("location").orElse("")).as("the link works once").isEqualTo("/");
         var ended = b.get(authorizationServer);
         assertThat(ended.headers().firstValue("location").orElse("")).isEqualTo("http://bff.uagp.localhost:8080/");

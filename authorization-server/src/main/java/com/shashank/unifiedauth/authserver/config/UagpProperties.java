@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /** Typed, immutable Authorization Server configuration (contracts/configuration.md). Secrets are named, never stored. */
 @ConfigurationProperties("uagp")
 public record UagpProperties(
-        @DefaultValue("http://auth.uagp.localhost:9100") String issuer,
+        @DefaultValue("http://auth.uagp.localhost:8080") String issuer,
         Map<String, Client> clients,
         @DefaultValue Keys keys,
         @DefaultValue Cors cors,

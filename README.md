@@ -2,7 +2,7 @@
 
 This branch runs the entire local flow over HTTP. It generates **no TLS certificates or truststores**. The Authorization Server still signs JWTs with an RSA private key and publishes the public key as JWKS. A JWT signing key does not require an X.509 certificate. The POC keeps the private JWK in a separate Docker volume with owner-only file permissions.
 
-Use this variant on a trusted developer machine with disposable demo data. HTTP carries passwords, client secrets, session cookies, and tokens without encryption. Compose binds the three host ports to loopback and keeps the service and private Authorization Server ports on the Docker backend network.
+Use this variant on a trusted developer machine with disposable demo data. HTTP carries passwords, client secrets, session cookies, and tokens without encryption. Compose publishes only Spring Cloud Gateway on `127.0.0.1:8080` by default. The Gateway serves both Angular apps, routes API requests, and proxies an allowlist of browser-facing sign-in routes to the Authorization Server and Keycloak. Both identity servers and Tomcat stay on the private Docker backend network.
 
 ## Run the demo
 
@@ -18,10 +18,12 @@ scripts/demo.sh core
 |---|---|
 | App A | `http://app-a.uagp.localhost:8080` |
 | App B | `http://app-b.uagp.localhost:8080` |
-| Authorization Server | `http://auth.uagp.localhost:9100` |
-| Keycloak | `http://idp.uagp.localhost:8081` |
+| Authorization Server sign-in via Gateway | `http://auth.uagp.localhost:8080` |
+| Keycloak sign-in via Gateway | `http://idp.uagp.localhost:8080` |
 | Private token, introspection and Identity API | `http://auth.uagp.internal:9101`, backend network only |
 | Tomcat services | `http://tomcat.uagp.internal:8082`, backend network only |
+
+If you ran an earlier version of this branch, sign in again and update OAuth clients to use the issuer on port `8080`. JWTs issued at the old `:9100` issuer URL fail issuer validation.
 
 Open App A and sign in as `alice` using `USER_ALICE_PASSWORD` from the generated and ignored `.env`. Open App B in the same browser to demonstrate central SSO. For the upstream login, choose Keycloak and use `erin` with `KC_USER_ERIN_PASSWORD`. The `.localhost` origins let browsers use local secure-context APIs without installing a CA. Start with `UAGP_BFF=true scripts/start.sh` to try the BFF at `http://bff.uagp.localhost:8080`. Its session cookie is host-only and HttpOnly, and CSRF protection still applies.
 
@@ -31,7 +33,7 @@ The Compose project is `uagp-http`. It uses separate containers, networks, datab
 
 ## What each hop verifies
 
-1. **Browser or machine → Gateway.** The browser signs in using authorization code with PKCE. An automation client uses its own secret. The Gateway accepts a valid external JWT for `gateway-api` or introspects a PAT.
+1. **Browser or machine → Gateway.** The browser loads the Angular app and signs in using authorization code with PKCE through the Gateway. The public issuer is `http://auth.uagp.localhost:8080`. The Gateway routes OAuth discovery, login, and federation traffic to fixed backend origins. Introspection, the Identity API, and Keycloak administration stay private. An automation client uses its own secret. The Gateway accepts a valid external JWT for `gateway-api` or introspects a PAT.
 2. **Gateway → Authorization Server.** The Gateway uses `client_secret_basic` with a generated secret on the private listener. The Authorization Server checks the source credential and the client, audience, and scope policy before issuing a short-lived internal JWT. Service A uses a separate secret when exchanging a token for Service B or requesting a machine token.
 3. **Gateway or Service A → service.** The caller sends an internal bearer JWT. The service validates the signature, issuer, expiry, internal token type, exact audience, allowed client and actor claims, plus route and ownership permissions. The external credential stays at the Gateway. For delegation, Service A sends a new token addressed to Service B.
 
@@ -60,7 +62,7 @@ The audience identifies **which service should accept the token**. The issuer id
 
 The token allowlist is configurable in the service's `platform.security` settings. For Service B, `allowed-callers` lists the signed client IDs its JWT decoder accepts, `default-caller` selects the caller for ordinary paths, and `caller-routes` sets exceptions per path. Rebuild the WAR and image after changing those settings. Adding a client ID to the list only works if the Authorization Server is also configured to issue that client a token for the service.
 
-For direct testing, keep the JWT policy and publish Tomcat to loopback with the optional Compose file. The default hostname is `reports.uagp.localhost` and the default host port is `18082`. The override attaches Tomcat to a dedicated Docker bridge so Docker can publish the shared connector. Both service WARs are reachable on the loopback port. The private Authorization Server listener stays on the backend network.
+For direct testing, keep the JWT policy and explicitly opt in to publishing Tomcat on loopback with the optional Compose file. The default Compose stack publishes only the Gateway. The default hostname is `reports.uagp.localhost` and the default host port is `18082`. The override attaches Tomcat to a dedicated Docker bridge so Docker can publish the shared connector. Both service WARs are reachable on the loopback port. The private Authorization Server listener stays on the backend network.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --wait tomcat

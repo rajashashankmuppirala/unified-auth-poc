@@ -53,7 +53,7 @@ class ExternalTokenCustomizerTest {
 
     private JwtEncodingContext context(RegisteredClient client, AuthorizationGrantType grant, String principal, Set<String> scopes) {
         Authentication p = new UsernamePasswordAuthenticationToken(principal, null, List.of());
-        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("http://auth.uagp.localhost:9100").subject(principal);
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("http://auth.uagp.localhost:8080").subject(principal);
         return JwtEncodingContext.with(JwsHeader.with(SignatureAlgorithm.RS256), claims).registeredClient(client).principal(p)
                 .authorizedScopes(scopes).tokenType(OAuth2TokenType.ACCESS_TOKEN).authorizationGrantType(grant).build();
     }

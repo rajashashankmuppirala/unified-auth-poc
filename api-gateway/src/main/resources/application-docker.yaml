@@ -1,2 +1,8 @@
 server:
   port: 8080
+  forward-headers-strategy: none
+uagp:
+  edge:
+    idp-origin: http://idp.uagp.localhost:8080
+    auth-upstream: http://auth.uagp.internal:9100
+    idp-upstream: http://idp.uagp.internal:8081

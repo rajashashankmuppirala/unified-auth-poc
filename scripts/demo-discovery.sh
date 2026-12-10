@@ -6,7 +6,7 @@ host_issuer=$(as_curl --fail "$AS$endpoint" | json_field issuer)
 runner_issuer() {
     docker compose --profile tests build "tests-$1" >&2
     docker compose --profile tests run --rm --no-deps --entrypoint sh "tests-$1" \
-        -c 'wget -qO- http://auth.uagp.localhost:9100/.well-known/openid-configuration' | json_field issuer
+        -c 'wget -qO- http://auth.uagp.localhost:8080/.well-known/openid-configuration' | json_field issuer
 }
 public_issuer=$(runner_issuer public)
 private_issuer=$(runner_issuer private)

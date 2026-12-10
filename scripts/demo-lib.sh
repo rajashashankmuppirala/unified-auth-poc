@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
 set -a; . ./.env; set +a
-AS_PORT=9100
+AS_PORT=8080
 GW_PORT=8080
 AS="http://auth.uagp.localhost:$AS_PORT"
 GW="http://app-a.uagp.localhost:$GW_PORT"

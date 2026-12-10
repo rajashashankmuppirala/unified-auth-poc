@@ -29,15 +29,15 @@ server:
 platform:
   security:                      # role authorization-server: validators for the identity API, no chain registered by the starter
     role: authorization-server
-    issuer-uri: http://auth.uagp.localhost:9100
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    issuer-uri: http://auth.uagp.localhost:8080
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
     audience: identity-api
     allowed-callers: [api-gateway]
 
 uagp:
   pat:
     hash-key: ${PAT_HASH_KEY:}   # from the environment; never logged
-  issuer: http://auth.uagp.localhost:9100
+  issuer: http://auth.uagp.localhost:8080
   cors:
     allowed-origins:
       - http://app-a.uagp.localhost:8080

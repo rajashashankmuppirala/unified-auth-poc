@@ -25,15 +25,15 @@ services:
       - --import-realm
       - --http-enabled=true
       - --http-port=8081
-      - --hostname=http://idp.uagp.localhost:8081
+      - --hostname=http://idp.uagp.localhost:8080
+      - --hostname-backchannel-dynamic=true
+      - --proxy-headers=xforwarded
       - --health-enabled=false
     volumes:
       - ./infrastructure/identity-provider/out/uagp-http-realm.json:/opt/keycloak/data/import/uagp-realm.json:ro
-    ports:
-      - "127.0.0.1:8081:8081"
     networks:
-      edge:
-        aliases: [idp.uagp.localhost]
+      backend:
+        aliases: [idp.uagp.internal]
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
       <<: *tcp-health
@@ -59,13 +59,9 @@ services:
     volumes:
       - as-data:/data
       - as-keys:/keys
-    ports:
-      - "127.0.0.1:9100:9100"
     networks:
-      edge:
-        aliases: [auth.uagp.localhost]
       backend:
-        aliases: [auth.uagp.localhost, auth.uagp.internal]
+        aliases: [auth.uagp.internal]
     depends_on:
       keycloak: { condition: service_started }
     healthcheck:
@@ -87,8 +83,9 @@ services:
       - "127.0.0.1:8080:8080"
     networks:
       edge:
-        aliases: [app-a.uagp.localhost, app-b.uagp.localhost, bff.uagp.localhost]
-      backend: {}
+        aliases: &gateway-hosts [app-a.uagp.localhost, app-b.uagp.localhost, bff.uagp.localhost, auth.uagp.localhost, idp.uagp.localhost]
+      backend:
+        aliases: *gateway-hosts
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       <<: *tcp-health
