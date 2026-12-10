@@ -32,7 +32,7 @@ class ExchangeAuthenticationProviderTest {
     @org.junit.jupiter.api.BeforeEach
     void serverContext() {
         org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder.setContext(new org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContext() {
-            public String getIssuer() { return "http://auth.uagp.localhost:9100"; }
+            public String getIssuer() { return "https://auth.uagp.localhost:9444"; }
             public org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings getAuthorizationServerSettings() { return org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings.builder().issuer(getIssuer()).build(); }
         });
     }

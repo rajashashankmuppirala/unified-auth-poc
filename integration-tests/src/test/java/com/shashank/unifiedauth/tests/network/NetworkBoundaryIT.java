@@ -51,7 +51,7 @@ class NetworkBoundaryIT {
     @Test
     void onlyTheGatewayAnswersBusinessRequestsOnTheEdge() throws Exception {
         var c = com.shashank.unifiedauth.tests.support.HttpClients.client();
-        var r = c.send(HttpRequest.newBuilder(URI.create("http://app-a.uagp.localhost:8080/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString());
+        var r = c.send(HttpRequest.newBuilder(URI.create("https://app-a.uagp.localhost:9444/api/projects")).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(r.statusCode()).isEqualTo(401);
     }
 }

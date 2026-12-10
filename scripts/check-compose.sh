@@ -9,7 +9,7 @@ python3 -I - "$cfg" <<'PY'
 import json, sys
 c = json.loads(sys.argv[1]); err = []
 pub = sorted(f"{p['published']}:{p['target']}" for s in c['services'].values() for p in s.get('ports', []))
-if pub != ['8080:8080', '8081:8081', '9100:9100']: err.append(f'published ports are {pub}')
+if pub != ['9444:9444']: err.append(f'published ports are {pub}')
 for p in [p for s in c['services'].values() for p in s.get('ports', [])]:
     if p.get('host_ip') != '127.0.0.1': err.append('published port must bind to loopback')
     if p['published'] != str(p['target']): err.append(f"published {p['published']} != target {p['target']}")

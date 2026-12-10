@@ -12,8 +12,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("uagp.bff")
 public record BffProperties(@DefaultValue("false") boolean enabled, @DefaultValue("bff.uagp.localhost") String host, @DefaultValue("uagp") String registrationId,
                             @DefaultValue("gateway-bff") String clientId, @DefaultValue("") String clientSecret, String authorizationUri, String tokenUri, String jwkSetUri,
-                            String revocationUri, String endSessionUri, @DefaultValue("http://auth.uagp.localhost:9100") String issuer,
-                            @DefaultValue("http://bff.uagp.localhost:8080") String publicBase,
+                            String revocationUri, String endSessionUri, @DefaultValue("https://auth.uagp.localhost:9444") String issuer,
+                            @DefaultValue("https://bff.uagp.localhost:9444") String publicBase,
                             @DefaultValue({"openid", "profile", "project:read", "project:write", "project:admin", "report:read", "report:generate", "pat:manage"}) List<String> scopes,
                             @DefaultValue("8h") Duration absoluteTimeout) {
 }

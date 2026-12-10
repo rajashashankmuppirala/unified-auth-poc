@@ -1,4 +1,4 @@
-name: uagp-http
+name: uagp-edge
 
 networks:
   edge: {}
@@ -25,15 +25,15 @@ services:
       - --import-realm
       - --http-enabled=true
       - --http-port=8081
-      - --hostname=http://idp.uagp.localhost:8081
+      - --hostname=https://idp.uagp.localhost:9444
+      - --hostname-backchannel-dynamic=true
+      - --proxy-headers=xforwarded
       - --health-enabled=false
     volumes:
-      - ./infrastructure/identity-provider/out/uagp-http-realm.json:/opt/keycloak/data/import/uagp-realm.json:ro
-    ports:
-      - "127.0.0.1:8081:8081"
+      - ./infrastructure/identity-provider/out/uagp-edge-realm.json:/opt/keycloak/data/import/uagp-realm.json:ro
     networks:
-      edge:
-        aliases: [idp.uagp.localhost]
+      backend:
+        aliases: [idp.uagp.internal]
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
       <<: *tcp-health
@@ -59,13 +59,9 @@ services:
     volumes:
       - as-data:/data
       - as-keys:/keys
-    ports:
-      - "127.0.0.1:9100:9100"
     networks:
-      edge:
-        aliases: [auth.uagp.localhost]
       backend:
-        aliases: [auth.uagp.localhost, auth.uagp.internal]
+        aliases: [auth.uagp.internal]
     depends_on:
       keycloak: { condition: service_started }
     healthcheck:
@@ -78,19 +74,25 @@ services:
       dockerfile: api-gateway/Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      EDGE_CERTIFICATE: ${EDGE_CERTIFICATE:-file:/edge-tls/gateway.crt}
+      EDGE_PRIVATE_KEY: ${EDGE_PRIVATE_KEY:-file:/edge-tls/gateway.key}
       UAGP_BFF_ENABLED: ${UAGP_BFF:-false}
       BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-}       # the confidential client's secret: server-side only
       GATEWAY_EXCHANGE_SECRET: ${GATEWAY_EXCHANGE_SECRET:?run scripts/setup.sh}
       MANAGEMENT_PASSWORD: ${MANAGEMENT_PASSWORD:-}   # operations credential for /actuator/metrics and /actuator/prometheus
       UAGP_TOKEN_CACHE_ENABLED: ${UAGP_CACHE:-false}
+    volumes:
+      - ./infrastructure/gateway-tls/out/gateway.crt:/edge-tls/gateway.crt:ro
+      - ./infrastructure/gateway-tls/out/gateway.key:/edge-tls/gateway.key:ro
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9444:9444"
     networks:
       edge:
-        aliases: [app-a.uagp.localhost, app-b.uagp.localhost, bff.uagp.localhost]
-      backend: {}
+        aliases: &public-hosts [app-a.uagp.localhost, app-b.uagp.localhost, bff.uagp.localhost, auth.uagp.localhost, idp.uagp.localhost]
+      backend:
+        aliases: *public-hosts
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9444"]
       <<: *tcp-health
 
   tomcat:
@@ -133,6 +135,7 @@ services:
     volumes: &runner-volumes
       - .:/workspace
       - runner-m2:/root/.m2
+      - ./infrastructure/gateway-tls/out/gateway.crt:/edge-ca.pem:ro
     networks: [edge]
 
   tests-private:

@@ -43,7 +43,7 @@ class FederationIT {
             page.fill("#username", kcUser);
             page.fill("#password", env(kcPasswordEnv));
             page.click("#kc-login");
-            try { page.waitForURL(u -> u.startsWith("http://app-a.uagp.localhost:8080/"), new Page.WaitForURLOptions().setTimeout(10000)); }
+            try { page.waitForURL(u -> u.startsWith("https://app-a.uagp.localhost:9444/"), new Page.WaitForURLOptions().setTimeout(10000)); }
             catch (RuntimeException e) { throw new AssertionError("after sign-in the browser is at " + page.url().replaceAll("code=[^&]*", "code=X") + " text=" + page.innerText("body").replaceAll("\\s+", " ")); }
         }
         return callback.get();
@@ -65,7 +65,7 @@ class FederationIT {
         var frank = redeem(federatedAuthorize("frank", "KC_USER_FRANK_PASSWORD", challenge(v2)), v2);
         assertThat(erin.claims().getSubject()).startsWith("usr_").isNotEqualTo(frank.claims().getSubject());
         for (var t : List.of(erin, frank)) {
-            assertThat(t.claims().getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
+            assertThat(t.claims().getIssuer()).isEqualTo("https://auth.uagp.localhost:9444");
             assertThat(t.claims().getStringListClaim("roles")).containsExactly("VIEWER");
             assertThat(t.claims().getStringListClaim("scope")).doesNotContain("project:write", "report:generate");
             assertThat(t.claims().getClaims().keySet()).as("no upstream claims are copied").doesNotContain("email", "preferred_username", "realm_access", "resource_access", "azp", "sid");
@@ -108,7 +108,7 @@ class FederationIT {
                     + "&scope=openid&state=st&nonce=nn&code_challenge=" + challenge(verifier()) + "&code_challenge_method=S256&idp=keycloak");
             page.waitForURL(u -> u.contains("idp.uagp.localhost"));      // a genuine federated login is now in progress: the session holds the saved request and the state
             state = query(page.url()).get("state");
-            cookie = ctx.cookies().stream().filter(c -> c.name.equals("uagp-as")).map(c -> c.name + "=" + c.value).findFirst().orElseThrow();
+            cookie = ctx.cookies().stream().filter(c -> c.name.equals("__Host-uagp-as")).map(c -> c.name + "=" + c.value).findFirst().orElseThrow();
         }
         assertThat(state).isNotBlank();
         OAuthTestClient c = new OAuthTestClient();

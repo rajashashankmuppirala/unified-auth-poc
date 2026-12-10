@@ -89,7 +89,7 @@ public class BffChainConfig {
     SecurityFilterChain bffSessionApiChain(HttpSecurity http, BffProperties p, RouteTable routes, GatewayEvents events, BffSessionService sessions, BffSessionPolicy policy,
                                            AuthenticationManager bearerAuthenticationManager) throws Exception {
         CookieCsrfTokenRepository csrfCookie = CookieCsrfTokenRepository.withHttpOnlyFalse();           // Angular reads XSRF-TOKEN and echoes it as X-XSRF-TOKEN
-        csrfCookie.setCookieCustomizer(c -> c.secure(false).sameSite("Lax").path("/"));
+        csrfCookie.setCookieCustomizer(c -> c.secure(true).sameSite("Lax").path("/"));
         http.securityMatcher(onHost(p, "/bff/", "/ui-api/"))
             .csrf(c -> c.csrfTokenRepository(csrfCookie).csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> BffProblems.write(res, 401, "Authentication is required.")).accessDeniedHandler(GatewayProblems.DENIED))

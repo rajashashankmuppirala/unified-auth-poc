@@ -62,11 +62,11 @@ class ClientCredentialsIT {
     }
 
     @Test
-    void introspectionIsRefusedForAClientThatIsNotTheAuthorizedGateway() throws Exception {
+    void introspectionIsPrivateEvenWithAValidPublicClientCredential() throws Exception {
         var token = c.token(Map.of("grant_type", "client_credentials", "scope", "report:read"), "Authorization", automation()).json().get("access_token").toString();
         var res = c.post("/oauth2/introspect", Map.of("token", token), "Authorization", automation());
-        assertThat(res.status()).isGreaterThanOrEqualTo(400);
-        assertThat(res.body()).contains("unauthorized_client").doesNotContain("\"active\"");
-        assertThat(c.post("/oauth2/introspect", Map.of("token", token, "client_id", "spa-app-a")).status()).isEqualTo(401);
+        assertThat(res.status()).isEqualTo(404);
+        assertThat(res.body()).doesNotContain("\"active\"");
+        assertThat(c.post("/oauth2/introspect", Map.of("token", token, "client_id", "spa-app-a")).status()).isEqualTo(404);
     }
 }

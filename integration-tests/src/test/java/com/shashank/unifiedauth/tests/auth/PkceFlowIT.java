@@ -35,7 +35,7 @@ class PkceFlowIT {
         assertThat(res.json()).containsKeys("access_token", "id_token").doesNotContainKey("refresh_token");
         var at = TokenInspector.of((String) res.json().get("access_token")).verifiedWith(c.jwks());
         assertThat(at.type()).isEqualTo("at+jwt");
-        assertThat(at.claims().getIssuer()).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(at.claims().getIssuer()).isEqualTo("https://auth.uagp.localhost:9444");
         assertThat(at.claims().getAudience()).containsExactly("gateway-api");
         TokenInspector.of((String) res.json().get("id_token")).verifiedWith(c.jwks());
     }
@@ -79,8 +79,8 @@ class PkceFlowIT {
     void anUnregisteredOrAlteredRedirectIsNeverFollowedAndNoCodeIsIssued() throws Exception {
         OAuthTestClient c = new OAuthTestClient();
         c.login("alice", env("USER_ALICE_PASSWORD"));
-        for (String bad : new String[] {"https://evil.example/cb", APP_A_REDIRECT + "/", APP_A_REDIRECT + "?x=1", "http://app-b.uagp.localhost:8080/callback",
-                "http://app-a.uagp.localhost:8443/callback", "http://app-a.uagp.localhost:8080/callback/../x"}) {
+        for (String bad : new String[] {"https://evil.example/cb", APP_A_REDIRECT + "/", APP_A_REDIRECT + "?x=1", "https://app-b.uagp.localhost:9444/callback",
+                "http://app-a.uagp.localhost:8443/callback", "https://app-a.uagp.localhost:9444/callback/../x"}) {
             var r = c.authorize("spa-app-a", bad, "openid", challenge(verifier()), "S256");
             assertThat(r.location()).as("redirect for %s", bad).satisfiesAnyOf(l -> assertThat(l).isNull(), l -> assertThat(l).doesNotContain("code=").doesNotStartWith(bad));
             assertThat(r.body()).doesNotContain("code=");
@@ -92,6 +92,6 @@ class PkceFlowIT {
         OAuthTestClient c = new OAuthTestClient(); String v = verifier(); String code = codeFor(c, v);
         assertThat(c.redeem("spa-app-b", APP_A_REDIRECT, code, v).body()).doesNotContain("access_token");
         assertThat(c.redeem("no-such-client", APP_A_REDIRECT, code, v).body()).doesNotContain("access_token");
-        assertThat(c.redeem("spa-app-a", "http://app-b.uagp.localhost:8080/callback", code, v).body()).as("redirect_uri must match the authorization request").doesNotContain("access_token");
+        assertThat(c.redeem("spa-app-a", "https://app-b.uagp.localhost:9444/callback", code, v).body()).as("redirect_uri must match the authorization request").doesNotContain("access_token");
     }
 }

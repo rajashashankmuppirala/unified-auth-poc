@@ -16,10 +16,10 @@ import java.util.regex.Pattern;
 /** Navigation and observation helpers for the two applications (T125). Everything recorded here is what the BROWSER itself saw. */
 public final class Pages {
 
-    public static final String APP_A = "http://app-a.uagp.localhost:8080";
-    public static final String APP_B = "http://app-b.uagp.localhost:8080";
-    public static final String APP_BFF = "http://bff.uagp.localhost:8080";
-    public static final String AUTH = "http://auth.uagp.localhost:9100";
+    public static final String APP_A = "https://app-a.uagp.localhost:9444";
+    public static final String APP_B = "https://app-b.uagp.localhost:9444";
+    public static final String APP_BFF = "https://bff.uagp.localhost:9444";
+    public static final String AUTH = "https://auth.uagp.localhost:9444";
     static final double TIMEOUT = 20_000;
     public static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*");
 
@@ -208,11 +208,11 @@ public final class Pages {
     /** end the central session at the Authorization Server without touching any application's state (a stand-in for the session ending on its own) */
     public static void dropCentralSession(BrowserContext ctx) {
         List<Cookie> cookies = ctx.cookies(AUTH);
-        if (cookies.stream().noneMatch(c -> c.name.equals("uagp-as"))) throw new AssertionError("no central session cookie to drop");
-        ctx.clearCookies(new BrowserContext.ClearCookiesOptions().setName("uagp-as"));
+        if (cookies.stream().noneMatch(c -> c.name.equals("__Host-uagp-as"))) throw new AssertionError("no central session cookie to drop");
+        ctx.clearCookies(new BrowserContext.ClearCookiesOptions().setName("__Host-uagp-as"));
     }
 
     public static boolean hasCentralSession(BrowserContext ctx) {
-        return ctx.cookies(AUTH).stream().anyMatch(c -> c.name.equals("uagp-as"));
+        return ctx.cookies(AUTH).stream().anyMatch(c -> c.name.equals("__Host-uagp-as"));
     }
 }

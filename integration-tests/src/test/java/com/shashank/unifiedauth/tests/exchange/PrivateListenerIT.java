@@ -54,7 +54,7 @@ class PrivateListenerIT {
         assertThat(as("api-gateway").get(Exchange.PRIVATE + "/oauth2/authorize?response_type=code&client_id=spa-app-a").status()).isEqualTo(404);
         assertThat(new OAuthTestClient().get("/api/pats").status()).as("no identity API on the public listener").isEqualTo(404);
         var discovery = new OAuthTestClient().get("/.well-known/openid-configuration").json();
-        assertThat(discovery.get("issuer")).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(discovery.get("issuer")).isEqualTo("https://auth.uagp.localhost:9444");
         assertThat(discovery).doesNotContainKey("mtls_endpoint_aliases");
     }
 }

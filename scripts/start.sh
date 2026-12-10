@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Starts the isolated HTTP-only local demo.
+# Starts the isolated Gateway HTTPS demo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/setup.sh
 docker compose up --build -d --wait
-printf '\nApplication A: http://app-a.uagp.localhost:8080\nApplication B: http://app-b.uagp.localhost:8080\n'
+printf '\nApplication A: https://app-a.uagp.localhost:9444\nApplication B: https://app-b.uagp.localhost:9444\n'
 if [ "${UAGP_BFF:-false}" = true ]; then
-  printf 'BFF: http://bff.uagp.localhost:8080\n'
+  printf 'BFF: https://bff.uagp.localhost:9444\n'
 fi
-printf 'Authorization Server: http://auth.uagp.localhost:9100\nKeycloak: http://idp.uagp.localhost:8081\n'
+printf 'Authorization Server: https://auth.uagp.localhost:9444\nKeycloak: https://idp.uagp.localhost:9444\n'

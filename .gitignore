@@ -52,3 +52,5 @@ playwright-report/
 
 # Local JWT signing key material
 *.jwk
+
+infrastructure/gateway-tls/out/

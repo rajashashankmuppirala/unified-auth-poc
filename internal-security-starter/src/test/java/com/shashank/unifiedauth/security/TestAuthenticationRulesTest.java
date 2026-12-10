@@ -86,6 +86,7 @@ class TestAuthenticationRulesTest {
     void browserTestsUseDockerDnsForLocalDemoHosts() throws IOException {
         Path browsers = root().resolve("integration-tests/src/test/java/com/shashank/unifiedauth/tests/browser/support/Browsers.java");
         String source = Files.readString(browsers);
-        assertThat(source).contains("--host-resolver-rules=").doesNotContain("--ignore-certificate-errors");
+        assertThat(source).contains("--host-resolver-rules=").contains("--ignore-certificate-errors-spki-list=")
+                .doesNotContainPattern("--ignore-certificate-errors(?!-spki-list)");
     }
 }

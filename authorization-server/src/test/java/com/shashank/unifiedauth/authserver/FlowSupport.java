@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 /** Real-flow helpers for in-process tests: sign-in, PKCE, tokens, listener marking. No token is mocked. */
 final class FlowSupport {
 
-    static final String REDIRECT = "http://app-a.uagp.localhost:8080/callback";
+    static final String REDIRECT = "https://app-a.uagp.localhost:9444/callback";
     static final ObjectMapper JSON = new ObjectMapper();
     private final MockMvc mvc;
 

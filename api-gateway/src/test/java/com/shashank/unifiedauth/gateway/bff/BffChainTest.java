@@ -186,7 +186,7 @@ class BffChainTest {
         String ticket = body.substring(body.indexOf("ticket=") + 7, body.indexOf('"', body.indexOf("ticket=")));
         var hop = run(getB("/bff/logout/central").param("ticket", ticket)).getResponse();
         assertThat(hop.getStatus()).isEqualTo(302);
-        assertThat(hop.getHeader("Location")).startsWith("http://auth.uagp.localhost:9100/connect/logout?id_token_hint=id-token-value").contains("post_logout_redirect_uri=");
+        assertThat(hop.getHeader("Location")).startsWith("https://auth.uagp.localhost:9444/connect/logout?id_token_hint=id-token-value").contains("post_logout_redirect_uri=");
         assertThat(run(getB("/bff/logout/central").param("ticket", ticket)).getResponse().getHeader("Location")).as("single use").isEqualTo("/");
         assertThat(run(getB("/bff/logout/central").param("ticket", "forged")).getResponse().getHeader("Location")).isEqualTo("/");
     }
@@ -194,7 +194,7 @@ class BffChainTest {
     @Test
     void loginStartsServerSideAuthorizationCodeWithPkceAndNoSecretAndOnlyTheKnownProviderHint() throws Exception {
         String location = run(getB("/oauth2/authorization/uagp")).getResponse().getHeader("Location");
-        assertThat(location).startsWith("http://auth.uagp.localhost:9100/oauth2/authorize?").contains("response_type=code").contains("client_id=gateway-bff")
+        assertThat(location).startsWith("https://auth.uagp.localhost:9444/oauth2/authorize?").contains("response_type=code").contains("client_id=gateway-bff")
                 .contains("code_challenge_method=S256").contains("code_challenge=").contains("state=").contains("nonce=").doesNotContain("client_secret").doesNotContain("test-only-secret").doesNotContain("idp=");
         assertThat(run(getB("/oauth2/authorization/uagp").param("idp", "keycloak")).getResponse().getHeader("Location")).contains("idp=keycloak");
         assertThat(run(getB("/oauth2/authorization/uagp").param("idp", "evil-provider")).getResponse().getHeader("Location")).doesNotContain("idp=");

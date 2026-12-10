@@ -29,8 +29,8 @@ server:
     session:
       timeout: 30m                  # idle limit of a BFF session (the absolute limit is uagp.bff.absolute-timeout)
       cookie:
-        name: uagp-bff       # __Host-: Secure, Path=/, no Domain, so it cannot be set from another host or sibling
-        secure: false
+        name: __Host-uagp-bff       # __Host-: Secure, Path=/, no Domain, so it cannot be set from another host or sibling
+        secure: true
         http-only: true
         same-site: lax
         path: /                     # no session is ever created on the stateless /api chain or for static content
@@ -46,15 +46,16 @@ uagp:
     host: bff.uagp.localhost
     client-id: gateway-bff
     client-secret: ${BFF_CLIENT_SECRET:}
-    authorization-uri: http://auth.uagp.localhost:9100/oauth2/authorize
-    token-uri: http://auth.uagp.localhost:9100/oauth2/token
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
-    revocation-uri: http://auth.uagp.localhost:9100/oauth2/revoke
-    end-session-uri: http://auth.uagp.localhost:9100/connect/logout
-    public-base: http://bff.uagp.localhost:8080
+    issuer: ${uagp.auth.issuer-uri}
+    authorization-uri: https://auth.uagp.localhost:9444/oauth2/authorize
+    token-uri: http://auth.uagp.internal:9100/oauth2/token
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
+    revocation-uri: http://auth.uagp.internal:9100/oauth2/revoke
+    end-session-uri: https://auth.uagp.localhost:9444/connect/logout
+    public-base: https://bff.uagp.localhost:9444
   auth:
-    issuer-uri: http://auth.uagp.localhost:9100
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    issuer-uri: https://auth.uagp.localhost:9444
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
   exchange:
     client-id: api-gateway
     client-secret: ${GATEWAY_EXCHANGE_SECRET:}

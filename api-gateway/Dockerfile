@@ -13,7 +13,7 @@ WORKDIR /app
 COPY --chown=uagp:uagp api-gateway/target/api-gateway-*.jar /app/app.jar
 COPY --from=ui --chown=uagp:uagp /ui/dist /app/static
 USER uagp
-EXPOSE 8080
+EXPOSE 9444
 # DNS caching is set in GatewayApplication.main (the java.security file overrides system properties). Short keep-alive (2 s): a restarted Authorization Server is found again at once and no request is sent on a dead
 # pooled connection (POSTs are never retried, FR-060). Found by the outage test (AC-045).
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-Djdk.httpclient.keepalive.timeout=2", "-jar", "/app/app.jar"]

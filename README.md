@@ -1,82 +1,62 @@
-# Unified Authentication Gateway — certificate-free POC
+# Unified Authentication Gateway — Spring Gateway HTTPS edge
 
-This branch runs the entire local flow over HTTP. It generates **no TLS certificates or truststores**. The Authorization Server still signs JWTs with an RSA private key and publishes the public key as JWKS. A JWT signing key does not require an X.509 certificate. The POC keeps the private JWK in a separate Docker volume with owner-only file permissions.
+Spring Cloud Gateway is the only public listener. It terminates HTTPS, serves both Angular apps, and routes browser traffic for the Authorization Server and Keycloak. The Authorization Server, Keycloak, and the Tomcat hosting Service A and Service B use HTTP on the private Docker network. Only the Gateway loads a TLS certificate.
 
-Use this variant on a trusted developer machine with disposable demo data. HTTP carries passwords, client secrets, session cookies, and tokens without encryption. Compose binds the three host ports to loopback and keeps the service and private Authorization Server ports on the Docker backend network.
+```text
+Browser / CLI ── HTTPS ── Spring Cloud Gateway
+                           ├── app-a and app-b   Angular files and authenticated APIs
+                           ├── auth             public OAuth/OIDC and sign-in routes
+                           └── idp              Keycloak browser sign-in routes
 
-## Run the demo
+Gateway ── private HTTP ── Authorization Server (exchange, introspection, Identity API)
+Gateway ── private HTTP ── Tomcat (Service A and Service B)
+Service A ── private HTTP ── Authorization Server and Service B (delegation)
+```
 
-Requires Docker with Compose v2. The command-line demo also uses Bash, curl, jq, Python 3, and OpenSSL for generating the **PKCE challenge**.
+## Run the local demo
+
+Requires Docker with Compose v2, Bash, curl, jq, Python 3, and OpenSSL.
 
 ```bash
 scripts/build.sh
 scripts/start.sh
 scripts/demo.sh core
+scripts/check-boundary.sh
 ```
 
-| Component | Address |
+The Compose project is `uagp-edge`. Only the Gateway port, `127.0.0.1:9444`, is published. Each hostname uses that same listener.
+
+| Public URL | Purpose |
 |---|---|
-| App A | `http://app-a.uagp.localhost:8080` |
-| App B | `http://app-b.uagp.localhost:8080` |
-| Authorization Server | `http://auth.uagp.localhost:9100` |
-| Keycloak | `http://idp.uagp.localhost:8081` |
-| Private token, introspection and Identity API | `http://auth.uagp.internal:9101`, backend network only |
-| Tomcat services | `http://tomcat.uagp.internal:8082`, backend network only |
+| `https://app-a.uagp.localhost:9444` | Angular App A and its APIs |
+| `https://app-b.uagp.localhost:9444` | Angular App B and its APIs |
+| `https://auth.uagp.localhost:9444` | Canonical OIDC issuer, discovery, login, and public OAuth endpoints |
+| `https://idp.uagp.localhost:9444` | Upstream Keycloak browser login |
+| `https://bff.uagp.localhost:9444` | Optional BFF UI and session API, enabled by `UAGP_BFF=true scripts/start.sh` |
 
-Open App A and sign in as `alice` using `USER_ALICE_PASSWORD` from the generated and ignored `.env`. Open App B in the same browser to demonstrate central SSO. For the upstream login, choose Keycloak and use `erin` with `KC_USER_ERIN_PASSWORD`. The `.localhost` origins let browsers use local secure-context APIs without installing a CA. Start with `UAGP_BFF=true scripts/start.sh` to try the BFF at `http://bff.uagp.localhost:8080`. Its session cookie is host-only and HttpOnly, and CSRF protection still applies.
+Setup creates a self-signed Gateway certificate in the ignored `infrastructure/gateway-tls/out/` directory. The demos verify it with curl. For manual browsing, trust `gateway.crt` in a development browser profile or local trust store. The private key stays in the Gateway mount. Setup also generates the development passwords and client secrets in the ignored `.env`.
 
-The machine-client demo reads published reports. The PAT demo creates a scoped token, compares its reads to an OAuth token, revokes it, and shows the next request returning `401`. In App A, open a project and generate a report to exercise delegation from Service A to Service B. The report preserves the user as subject and records Service A as the actor.
+Open App A and sign in as `alice` with `USER_ALICE_PASSWORD` from `.env`. Open App B in the same browser to see SSO. For upstream sign-in, choose Keycloak and use `erin` with `KC_USER_ERIN_PASSWORD`. To exercise delegation, open a project in App A and generate a report. The report records the user as owner and Service A as actor.
 
-The Compose project is `uagp-http`. It uses separate containers, networks, database volumes, and signing-key storage from the original mTLS demo. `scripts/stop.sh` stops this stack and preserves the data.
+## How sign-in and API routing work
 
-## What each hop verifies
+The browser visits the Gateway's `auth` host for authorization code with PKCE. The Gateway routes app-specific sign-in and federation requests to fixed backend origins, preserves form bodies and cookies, and supplies the public HTTPS host and scheme itself. The issuer, redirect URIs, discovery URLs, and browser-facing Keycloak URLs use HTTPS. The private Authorization Server listener still controls token exchange, introspection, and the Identity API. Keycloak's administrative routes stay private.
 
-1. **Browser or machine → Gateway.** The browser signs in using authorization code with PKCE. An automation client uses its own secret. The Gateway accepts a valid external JWT for `gateway-api` or introspects a PAT.
-2. **Gateway → Authorization Server.** The Gateway uses `client_secret_basic` with a generated secret on the private listener. The Authorization Server checks the source credential and the client, audience, and scope policy before issuing a short-lived internal JWT. Service A uses a separate secret when exchanging a token for Service B or requesting a machine token.
-3. **Gateway or Service A → service.** The caller sends an internal bearer JWT. The service validates the signature, issuer, expiry, internal token type, exact audience, allowed client and actor claims, plus route and ownership permissions. The external credential stays at the Gateway. For delegation, Service A sends a new token addressed to Service B.
+On an API request, the Gateway verifies the external JWT or introspects the PAT and selects the allowed audience and scopes from the route table. It uses its own OAuth client secret for the private exchange and sends only the resulting internal JWT to Tomcat. Service A uses a separate secret when exchanging a delegated token or obtaining a machine token. Each downstream service verifies the JWT signature using public JWKS fetched from the private Authorization Server endpoint, and compares the issuer claim to the canonical HTTPS issuer.
 
-| Property | This branch | Original mTLS design |
-|---|---|---|
-| Encryption in transit | Local HTTP | TLS on browser and internal hops |
-| Workload authenticates at token issuance | Separate OAuth client secrets on the private listener | Workload certificate presented to the Authorization Server |
-| Service verifies who may use a token | Signed audience, scope, client and actor claims | Same JWT checks plus independent workload identity from the TLS connection |
-| Copied internal token | Can be reused by a caller that can reach the service until expiry | The service also checks the presenting workload certificate. Optional certificate binding ties the token to an exact certificate |
-| Maintenance | Rotate secrets and JWT signing keys as needed | Also manage certificate issuance, trust distribution, renewal, and reload |
+| Downstream path | Required signed `client_id` |
+|---|---|
+| Service A and normal Service B report or admin paths | `api-gateway` |
+| Service B `/api/internal/delegation/reports` and `/api/internal/delegation/reports/generate` | `service-a` and the corresponding delegated report scope |
+| Service B `/api/internal/reports/rebuild` | `service-a` machine token with `report:system` |
 
-### Downstream route allowlist
+## Certificate renewal and deployment
 
-| Downstream route | Required signed `client_id` | Additional checks |
-|---|---|---|
-| Service A routes and Service B's normal report and admin routes | `api-gateway` | Route scopes, roles, and resource policy |
-| Service B `GET /api/internal/delegation/reports` | `service-a` | Delegated `report:read` scope and report visibility |
-| Service B `POST /api/internal/delegation/reports/generate` | `service-a` | Delegated `report:generate` scope and a user principal |
-| Service B `POST /api/internal/reports/rebuild` | `service-a` | `report:system` and the Service A machine principal |
+For a deployment, mount a CA-issued PEM chain and private key into the Gateway and set `EDGE_CERTIFICATE` and `EDGE_PRIVATE_KEY` to their Spring file locations. Use an ACME client or your platform to renew the certificate before it expires. The Gateway's PEM SSL bundle has `reload-on-update` enabled so embedded Tomcat can reload renewed files. When mounting externally rotated material, mount the containing directory and any symlink targets so the process can see file replacements. Configure the public hostnames, issuer, application redirects, and Keycloak URLs for your deployment. [Spring Boot PEM reload](https://docs.spring.io/spring-boot/reference/features/ssl.html#features.ssl.reloading)
 
-Service B defaults every other path to the Gateway. The internal paths have no Gateway route. Service A exchanges its incoming JWT for a fresh Service B token before calling the dedicated delegation paths. A valid Service A token carrying the right scope still gets `403` on the normal routes, and a Gateway token gets `403` on the internal paths.
+HTTPS covers the client-to-Gateway hop. Private HTTP carries tokens and credentials in cleartext, so keep the backend isolated and use infrastructure-managed encryption if your internal network requires it. The downstream allowlist verifies the signed caller claim. Unlike mTLS, it cannot independently verify the process presenting that token. The Authorization Server's RSA JWT signing key has a separate lifecycle from the Gateway certificate.
 
-The audience identifies **which service should accept the token**. The issuer identifies **who signed it**. The signed client and actor claims describe the caller at issuance. This branch has no independent proof of which workload is presenting that bearer token on the HTTP connection.
-
-### Direct testing on localhost
-
-The token allowlist is configurable in the service's `platform.security` settings. For Service B, `allowed-callers` lists the signed client IDs its JWT decoder accepts, `default-caller` selects the caller for ordinary paths, and `caller-routes` sets exceptions per path. Rebuild the WAR and image after changing those settings. Adding a client ID to the list only works if the Authorization Server is also configured to issue that client a token for the service.
-
-For direct testing, keep the JWT policy and publish Tomcat to loopback with the optional Compose file. The default hostname is `reports.uagp.localhost` and the default host port is `18082`. The override attaches Tomcat to a dedicated Docker bridge so Docker can publish the shared connector. Both service WARs are reachable on the loopback port. The private Authorization Server listener stays on the backend network.
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --wait tomcat
-docker compose --profile tests build tests-private
-scripts/demo.sh direct
-```
-
-The demo maps the hostname to `127.0.0.1` and sends three requests to Service B. Expect `401` with no token, `401` with an external token for the Gateway, and `200` with an internal token for Service B issued to `api-gateway`. To use a different hostname, set `UAGP_DIRECT_HOST` for the demo. To change the port, set `UAGP_DIRECT_PORT` for both Compose and the demo. The hostname controls where the test connects. Choosing a hostname cannot grant access or replace a signed caller claim.
-
-Restore the default private-only connector with `docker compose up -d --wait tomcat`.
-
-## Production trade-off
-
-You can avoid **application-managed certificates** by using managed HTTPS at ingress and having your platform handle internal transport encryption and workload identity. OAuth client secrets or platform workload identity can authenticate clients to the Authorization Server. Those credentials alone do not add proof of possession to a downstream bearer request. For that guarantee, use platform-managed mTLS with peer identity checks or implement sender-constrained tokens with a mechanism such as DPoP.
-
-A deployment with **zero certificates anywhere** would need a different authenticated, encrypted transport to replace HTTPS. This branch demonstrates the authorization flow without that transport and is intended for loopback-only development.
+The `certificate-free-http` branch runs the local flow entirely over HTTP. The original mTLS implementation demonstrates independent workload identity and optional certificate binding.
 
 ## Verification
 
@@ -87,7 +67,5 @@ scripts/test.sh --suite public
 scripts/test.sh --suite private
 scripts/test.sh --suite cross
 scripts/test.sh --suite browser
-scripts/check-boundary.sh
+scripts/stop.sh
 ```
-
-The original branch contains the mTLS implementation and its certificate-specific demos. Architecture and security notes written for that implementation may describe controls absent from this branch.

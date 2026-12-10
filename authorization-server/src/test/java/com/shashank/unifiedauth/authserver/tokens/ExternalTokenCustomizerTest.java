@@ -32,7 +32,7 @@ class ExternalTokenCustomizerTest {
 
     EmbeddedDatabase db; UserRepository users; ExternalTokenCustomizer customizer;
     static final RegisteredClient APP_A = RegisteredClient.withId("spa-app-a").clientId("spa-app-a").clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
-            .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).redirectUri("http://app-a.uagp.localhost:8080/callback")
+            .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).redirectUri("https://app-a.uagp.localhost:9444/callback")
             .scopes(s -> s.addAll(List.of("openid", "project:read", "project:write", "report:read"))).build();
     static final RegisteredClient AUTOMATION = RegisteredClient.withId("external-automation-client").clientId("external-automation-client")
             .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC).clientSecret("{noop}x")
@@ -53,7 +53,7 @@ class ExternalTokenCustomizerTest {
 
     private JwtEncodingContext context(RegisteredClient client, AuthorizationGrantType grant, String principal, Set<String> scopes) {
         Authentication p = new UsernamePasswordAuthenticationToken(principal, null, List.of());
-        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("http://auth.uagp.localhost:9100").subject(principal);
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("https://auth.uagp.localhost:9444").subject(principal);
         return JwtEncodingContext.with(JwsHeader.with(SignatureAlgorithm.RS256), claims).registeredClient(client).principal(p)
                 .authorizedScopes(scopes).tokenType(OAuth2TokenType.ACCESS_TOKEN).authorizationGrantType(grant).build();
     }

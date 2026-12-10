@@ -95,11 +95,11 @@ class ClientRegistrationMatrixTest {
             RegisteredClient c = ClientRegistrationSeeder.toRegisteredClient(id, cfg, null);
             assertThat(c.getClientSecret()).as("%s has no secret", id).isNull();
             assertThat(c.getClientSettings().isRequireProofKey()).isTrue();
-            assertThat(c.getRedirectUris()).hasSize(1).allMatch(u -> u.startsWith("http://app-") && u.endsWith("/callback") && !u.contains("*"));
+            assertThat(c.getRedirectUris()).hasSize(1).allMatch(u -> u.startsWith("https://app-") && u.endsWith("/callback") && !u.contains("*"));
             assertThat(c.getAuthorizationGrantTypes()).containsExactly(AuthorizationGrantType.AUTHORIZATION_CODE);   // no refresh token grant, no exchange
         }
-        assertThat(build(p, "spa-app-a").getRedirectUris()).containsExactly("http://app-a.uagp.localhost:8080/callback");
-        assertThat(build(p, "spa-app-b").getRedirectUris()).containsExactly("http://app-b.uagp.localhost:8080/callback");
+        assertThat(build(p, "spa-app-a").getRedirectUris()).containsExactly("https://app-a.uagp.localhost:9444/callback");
+        assertThat(build(p, "spa-app-b").getRedirectUris()).containsExactly("https://app-b.uagp.localhost:9444/callback");
     }
 
     @Test

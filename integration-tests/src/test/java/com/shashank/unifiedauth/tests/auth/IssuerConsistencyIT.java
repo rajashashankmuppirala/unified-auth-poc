@@ -17,9 +17,9 @@ class IssuerConsistencyIT {
         var d = c.get("/.well-known/openid-configuration");
         assertThat(d.status()).isEqualTo(200);
         var json = d.json();
-        assertThat(json.get("issuer")).isEqualTo("http://auth.uagp.localhost:9100");
+        assertThat(json.get("issuer")).isEqualTo("https://auth.uagp.localhost:9444");
         for (String k : List.of("authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint", "revocation_endpoint")) {
-            assertThat((String) json.get(k)).as(k).startsWith("http://auth.uagp.localhost:9100/");
+            assertThat((String) json.get(k)).as(k).startsWith("https://auth.uagp.localhost:9444/");
         }
         assertThat(json.get("code_challenge_methods_supported").toString()).isEqualTo("[S256]");
     }

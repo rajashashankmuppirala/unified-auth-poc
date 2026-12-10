@@ -33,8 +33,8 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class AuthorizationServerFlowTest {
 
-    static final String ISSUER = "http://auth.uagp.localhost:9100";
-    static final String REDIRECT = "http://app-a.uagp.localhost:8080/callback";
+    static final String ISSUER = "https://auth.uagp.localhost:9444";
+    static final String REDIRECT = "https://app-a.uagp.localhost:9444/callback";
     @Autowired MockMvc mvc;
     final ObjectMapper json = new ObjectMapper();
 
@@ -316,8 +316,8 @@ class AuthorizationServerFlowTest {
     @Test
     void corsAllowsOnlyTheConfiguredOriginsOnPublicEndpoints() throws Exception {
         MvcResult good = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/oauth2/token")
-                .header("Origin", "http://app-a.uagp.localhost:8080").header("Access-Control-Request-Method", "POST")).andReturn();
-        assertThat(good.getResponse().getHeader("Access-Control-Allow-Origin")).isEqualTo("http://app-a.uagp.localhost:8080");
+                .header("Origin", "https://app-a.uagp.localhost:9444").header("Access-Control-Request-Method", "POST")).andReturn();
+        assertThat(good.getResponse().getHeader("Access-Control-Allow-Origin")).isEqualTo("https://app-a.uagp.localhost:9444");
         MvcResult bad = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/oauth2/token")
                 .header("Origin", "https://evil.example").header("Access-Control-Request-Method", "POST")).andReturn();
         assertThat(bad.getResponse().getHeader("Access-Control-Allow-Origin")).isNull();

@@ -88,7 +88,7 @@ public class GatewayFlowTest {
     public static class Stubs {
         @Bean JwtDecoder jwtDecoder() throws Exception {
             NimbusJwtDecoder d = NimbusJwtDecoder.withPublicKey(KEY.toRSAPublicKey()).signatureAlgorithm(SignatureAlgorithm.RS256).validateType(false).build();
-            d.setJwtValidator(ExternalJwtValidators.forIssuer("http://auth.uagp.localhost:9100"));
+            d.setJwtValidator(ExternalJwtValidators.forIssuer("https://auth.uagp.localhost:9444"));
             return d;
         }
         @Bean TokenExchanger exchanger() {
@@ -106,7 +106,7 @@ public class GatewayFlowTest {
 
     static JWTClaimsSet.Builder claims(boolean machine, List<String> scopes) {
         Instant now = Instant.now();
-        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("http://auth.uagp.localhost:9100").subject(machine ? "external-automation-client" : "usr_00000000-0000-0000-0000-000000000001")
+        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("https://auth.uagp.localhost:9444").subject(machine ? "external-automation-client" : "usr_00000000-0000-0000-0000-000000000001")
                 .audience("gateway-api").issueTime(Date.from(now)).notBeforeTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(300))).jwtID(UUID.randomUUID().toString())
                 .claim("client_id", machine ? "external-automation-client" : "spa-app-a").claim("scope", scopes).claim("token_use", "external").claim("principal_type", machine ? "machine" : "user")
                 .claim("auth_method", machine ? "client_credentials" : "interactive");

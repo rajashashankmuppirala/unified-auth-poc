@@ -24,7 +24,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 /** Real-signature test tokens for service tests. The service's own validators and caller check run unchanged. */
 final class TestSupport {
 
-    static final String ISSUER = "http://auth.uagp.localhost:9100";
+    static final String ISSUER = "https://auth.uagp.localhost:9444";
     static final String ALICE = "usr_00000000-0000-0000-0000-000000000001";
     static final String BOB = "usr_00000000-0000-0000-0000-000000000002";
     static final String CAROL = "usr_00000000-0000-0000-0000-000000000004";

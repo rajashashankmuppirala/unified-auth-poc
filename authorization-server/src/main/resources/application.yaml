@@ -20,35 +20,35 @@ server:
     session:
       timeout: 30m
       cookie:
-        name: uagp-as
+        name: __Host-uagp-as
         path: /
-        secure: false
+        secure: true
         http-only: true
         same-site: lax
 
 platform:
   security:                      # role authorization-server: validators for the identity API, no chain registered by the starter
     role: authorization-server
-    issuer-uri: http://auth.uagp.localhost:9100
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    issuer-uri: https://auth.uagp.localhost:9444
+    jwk-set-uri: http://127.0.0.1:9100/oauth2/jwks
     audience: identity-api
     allowed-callers: [api-gateway]
 
 uagp:
   pat:
     hash-key: ${PAT_HASH_KEY:}   # from the environment; never logged
-  issuer: http://auth.uagp.localhost:9100
+  issuer: https://auth.uagp.localhost:9444
   cors:
     allowed-origins:
-      - http://app-a.uagp.localhost:8080
-      - http://app-b.uagp.localhost:8080
+      - https://app-a.uagp.localhost:9444
+      - https://app-b.uagp.localhost:9444
   clients:
     spa-app-a:
       name: Sample application A (SPA)
       auth-method: none
       grants: [authorization_code]
-      redirect-uris: ["http://app-a.uagp.localhost:8080/callback"]
-      post-logout-redirect-uris: ["http://app-a.uagp.localhost:8080/"]
+      redirect-uris: ["https://app-a.uagp.localhost:9444/callback"]
+      post-logout-redirect-uris: ["https://app-a.uagp.localhost:9444/"]
       scopes: [openid, profile, project:read, project:write, project:admin, report:read, report:generate, pat:manage, identity:admin]
       access-token-ttl: 300s
       require-proof-key: true
@@ -56,8 +56,8 @@ uagp:
       name: Sample application B (SPA)
       auth-method: none
       grants: [authorization_code]
-      redirect-uris: ["http://app-b.uagp.localhost:8080/callback"]
-      post-logout-redirect-uris: ["http://app-b.uagp.localhost:8080/"]
+      redirect-uris: ["https://app-b.uagp.localhost:9444/callback"]
+      post-logout-redirect-uris: ["https://app-b.uagp.localhost:9444/"]
       scopes: [openid, profile, report:read, report:generate, report:admin]
       access-token-ttl: 300s
       require-proof-key: true
@@ -66,8 +66,8 @@ uagp:
       auth-method: client_secret_basic
       secret-property: BFF_CLIENT_SECRET
       grants: [authorization_code, refresh_token]
-      redirect-uris: ["http://bff.uagp.localhost:8080/login/oauth2/code/uagp"]
-      post-logout-redirect-uris: ["http://bff.uagp.localhost:8080/"]
+      redirect-uris: ["https://bff.uagp.localhost:9444/login/oauth2/code/uagp"]
+      post-logout-redirect-uris: ["https://bff.uagp.localhost:9444/"]
       scopes: [openid, profile, project:read, project:write, project:admin, report:read, report:generate, report:admin, pat:manage, identity:admin]
       access-token-ttl: 300s
       refresh-token-ttl: 30m

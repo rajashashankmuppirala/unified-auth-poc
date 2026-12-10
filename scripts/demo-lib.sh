@@ -4,13 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
 set -a; . ./.env; set +a
-AS_PORT=9100
-GW_PORT=8080
-AS="http://auth.uagp.localhost:$AS_PORT"
-GW="http://app-a.uagp.localhost:$GW_PORT"
-# Resolve local demo names consistently across curl versions.
-as_curl() { curl -sS --resolve "auth.uagp.localhost:$AS_PORT:127.0.0.1" "$@"; }
-gw_curl() { curl -sS --resolve "app-a.uagp.localhost:$GW_PORT:127.0.0.1" "$@"; }
+AS_PORT=9444
+GW_PORT=9444
+AS="https://auth.uagp.localhost:$AS_PORT"
+GW="https://app-a.uagp.localhost:$GW_PORT"
+EDGE_CA=infrastructure/gateway-tls/out/gateway.crt
+# Resolve local demo names and trust only the Gateway development certificate.
+as_curl() { curl -sS --cacert "$EDGE_CA" --resolve "auth.uagp.localhost:$AS_PORT:127.0.0.1" "$@"; }
+gw_curl() { curl -sS --cacert "$EDGE_CA" --resolve "app-a.uagp.localhost:$GW_PORT:127.0.0.1" "$@"; }
 short() { printf '%s...' "${1:0:24}"; }
 json_field() { python3 -c "import sys,json; print(json.load(sys.stdin).get('$1',''))"; }
 say() { printf '\n== %s\n' "$*"; }
@@ -27,7 +28,7 @@ user_token_json() { # $1 login  $2 password  $3 scope
   local jar; jar=$(mktemp); local verifier challenge loc csrf code
   verifier=$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n' | cut -c1-64)
   challenge=$(printf '%s' "$verifier" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')
-  local redirect="http://app-a.uagp.localhost:8080/callback" enc_scope; enc_scope=$(printf '%s' "$3" | sed 's/ /%20/g')
+  local redirect="https://app-a.uagp.localhost:9444/callback" enc_scope; enc_scope=$(printf '%s' "$3" | sed 's/ /%20/g')
   local authz="$AS/oauth2/authorize?response_type=code&client_id=spa-app-a&redirect_uri=$redirect&scope=$enc_scope&state=s&nonce=n&code_challenge=$challenge&code_challenge_method=S256"
   as_curl -c "$jar" -b "$jar" -o /dev/null "$authz"
   csrf=$(as_curl -c "$jar" -b "$jar" "$AS/login" | sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' | head -1)

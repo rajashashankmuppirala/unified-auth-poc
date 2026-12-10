@@ -44,9 +44,9 @@ class BffBrowserIT {
             assertThat(page.innerText("[data-testid=status-roles]")).isEqualTo("USER");
             assertThat(page.innerText("[data-testid=status-scopes]")).contains("project:read", "pat:manage");
 
-            Cookie session = cookie(ctx, "uagp-bff");
+            Cookie session = cookie(ctx, "__Host-uagp-bff");
             assertThat(session).as("the session cookie").isNotNull();
-            assertThat(session.secure).isFalse();
+            assertThat(session.secure).isTrue();
             assertThat(session.httpOnly).isTrue();
             assertThat(session.sameSite).isEqualTo(SameSiteAttribute.LAX);
             assertThat(session.path).isEqualTo("/");
@@ -54,7 +54,7 @@ class BffBrowserIT {
             Cookie xsrf = cookie(ctx, "XSRF-TOKEN");
             assertThat(xsrf).isNotNull();
             assertThat(xsrf.httpOnly).as("Angular must be able to read the CSRF cookie").isFalse();
-            assertThat(String.valueOf(page.evaluate("() => document.cookie"))).as("script cannot read the session cookie").doesNotContain("uagp-bff").contains("XSRF-TOKEN");
+            assertThat(String.valueOf(page.evaluate("() => document.cookie"))).as("script cannot read the session cookie").doesNotContain("__Host-uagp-bff").contains("XSRF-TOKEN");
 
             page.click("[data-testid=nav-projects]");
             Pages.awaitSelector(page, "[data-testid=projects]");
@@ -122,7 +122,7 @@ class BffBrowserIT {
             Pages.signInBff(page, trace, "erin", env("KC_USER_ERIN_PASSWORD"), true);
             assertThat(page.innerText("[data-testid=status-roles]")).isEqualTo("VIEWER");
             assertThat(trace.responses.stream().anyMatch(r -> r.url().contains("idp.uagp.localhost"))).isTrue();
-            assertThat(cookie(ctx, "uagp-bff")).isNotNull();
+            assertThat(cookie(ctx, "__Host-uagp-bff")).isNotNull();
             assertThat(trace.tokenRequests).isEmpty();
         }
     }
@@ -133,13 +133,13 @@ class BffBrowserIT {
             Page page = ctx.newPage();
             Trace trace = Trace.attach(page);
             Pages.signInBff(page, trace, "alice", env("USER_ALICE_PASSWORD"), false);
-            String old = cookie(ctx, "uagp-bff").value;
+            String old = cookie(ctx, "__Host-uagp-bff").value;
             page.click("[data-testid=logout-bff]");
             page.waitForURL(u -> u.startsWith(Pages.APP_BFF + "/"));
             Pages.awaitSelector(page, "[data-testid=login]");
             assertThat(trace.responses.stream().anyMatch(r -> r.url().startsWith(Pages.AUTH + "/connect/logout"))).as("central logout followed").isTrue();
 
-            HttpRequest req = HttpRequest.newBuilder(URI.create(Pages.APP_BFF + "/bff/session")).header("Cookie", "uagp-bff=" + old).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create(Pages.APP_BFF + "/bff/session")).header("Cookie", "__Host-uagp-bff=" + old).GET().build();
             HttpResponse<String> replay = com.shashank.unifiedauth.tests.support.HttpClients.client().send(req, HttpResponse.BodyHandlers.ofString());
             assertThat(replay.body()).as("the old cookie is not a session any more").contains("\"authenticated\":false");
 

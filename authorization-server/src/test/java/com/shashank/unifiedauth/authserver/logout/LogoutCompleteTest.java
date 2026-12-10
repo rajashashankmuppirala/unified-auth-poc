@@ -20,13 +20,13 @@ class LogoutCompleteTest {
 
     @Test
     void forwardsToARegisteredUriWithState() throws Exception {
-        var r = mvc.perform(get("/logout/complete").param("next", "http://app-a.uagp.localhost:8080/").param("state", "xyz")).andReturn().getResponse();
-        assertThat(r.getRedirectedUrl()).isEqualTo("http://app-a.uagp.localhost:8080/?state=xyz");
+        var r = mvc.perform(get("/logout/complete").param("next", "https://app-a.uagp.localhost:9444/").param("state", "xyz")).andReturn().getResponse();
+        assertThat(r.getRedirectedUrl()).isEqualTo("https://app-a.uagp.localhost:9444/?state=xyz");
     }
 
     @Test
     void refusesEveryOtherTargetSoItCannotBeAnOpenRedirect() throws Exception {
-        for (String next : new String[] {"https://evil.example/", "http://app-a.uagp.localhost:8080/x", "http://app-a.uagp.localhost:8080/?a=b", "//evil.example", "javascript:alert(1)", ""}) {
+        for (String next : new String[] {"https://evil.example/", "https://app-a.uagp.localhost:9444/x", "https://app-a.uagp.localhost:9444/?a=b", "//evil.example", "javascript:alert(1)", ""}) {
             var r = mvc.perform(get("/logout/complete").param("next", next)).andReturn().getResponse();
             assertThat(r.getRedirectedUrl()).as(next).isEqualTo("/login?logout");
         }

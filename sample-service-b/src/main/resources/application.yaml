@@ -25,8 +25,8 @@ management:
 platform:
   security:
     role: service
-    issuer-uri: http://auth.uagp.localhost:9100
-    jwk-set-uri: http://auth.uagp.localhost:9100/oauth2/jwks
+    issuer-uri: https://auth.uagp.localhost:9444
+    jwk-set-uri: http://auth.uagp.internal:9100/oauth2/jwks
     audience: service-b
     allowed-callers: [api-gateway, service-a]
     default-caller: api-gateway

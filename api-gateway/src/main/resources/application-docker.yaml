@@ -1,2 +1,19 @@
 server:
-  port: 8080
+  port: 9444
+  forward-headers-strategy: none
+  ssl:
+    bundle: edge
+spring:
+  ssl:
+    bundle:
+      pem:
+        edge:
+          reload-on-update: true
+          keystore:
+            certificate: ${EDGE_CERTIFICATE:file:/edge-tls/gateway.crt}
+            private-key: ${EDGE_PRIVATE_KEY:file:/edge-tls/gateway.key}
+uagp:
+  edge:
+    idp-origin: https://idp.uagp.localhost:9444
+    auth-upstream: http://auth.uagp.internal:9100
+    idp-upstream: http://idp.uagp.internal:8081
