@@ -2,6 +2,17 @@
 
 One **Authorization Server** issues every token. One **Gateway** authenticates every external caller (browser, script, machine, personal access token) and turns each credential into a short-lived, single-audience **internal token** that downstream services trust. Services never see an external credential.
 
+## Implementation branches
+
+This README describes `main`, the original mTLS implementation. Its downstream services validate JWTs and independently verify the presenting workload's certificate. The other branches retain token exchange and downstream JWT validation with different TLS setups.
+
+| Implementation | What it demonstrates |
+|---|---|
+| [`certificate-free-http`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/certificate-free-http/README.md) | A local-only HTTP demo with no TLS certificates. The Gateway and Service A authenticate to the Authorization Server with separate OAuth client secrets. Downstream routes enforce a signed `client_id` allowlist, including dedicated delegation paths from Service A to Service B. An opt-in loopback port supports direct downstream testing. |
+| [`spring-gateway-https`](https://github.com/rajashashankmuppirala/unified-auth-poc/blob/spring-gateway-https/README.md) | Spring Cloud Gateway is the only published HTTPS listener. It serves both Angular apps and routes Authorization Server and Keycloak sign-in. The downstream services use private HTTP and the same route-specific JWT checks. Scripts generate and rotate the Gateway's development certificate, with live reload verified without restarting the Gateway. |
+
+In both alternatives, the allowlist checks which client the Authorization Server issued the token to. A caller that can reach the downstream service and obtains a copy of a valid bearer token can still reuse it until expiry.
+
 ## Contents
 
 1. [What the POC proves](#1-what-the-poc-proves) 2. [Architecture](#2-architecture) 3. [Tokens and policy](#3-tokens-and-policy) 4. [Prerequisites](#4-prerequisites) 5. [Quick start](#5-quick-start) 6. [Validate every capability](#6-validate-every-capability) 7. [Optional modes](#7-optional-modes) 8. [Automated tests](#8-automated-tests) 9. [Scripts](#9-scripts) 10. [Users, clients and URLs](#10-users-clients-and-urls) 11. [Security status](#11-security-status) 12. [Alternatives to certificates](#12-alternatives-to-certificates-and-how-to-keep-routing-secure) 13. [Cleanup and troubleshooting](#13-cleanup-and-troubleshooting) 14. [Documentation map](#14-documentation-map)
@@ -193,7 +204,7 @@ OAuth clients: `spa-app-a`, `spa-app-b` (public, PKCE), `gateway-bff` (confident
 
 ## 12. Alternatives to certificates, and how to keep routing secure
 
-**Nothing in this section is implemented or tested in this POC.** It is design guidance for a team that wants to avoid running certificates (or, more precisely, avoid *managing* them by hand). Today the POC uses mutual TLS with two development CAs (see `docs/security/certificate-trust-model.md`).
+This section describes design options beyond the mTLS configuration on `main`, which uses two development CAs. See [Implementation branches](#implementation-branches) for the tested HTTP and Gateway-only HTTPS variants, and [`docs/security/certificate-trust-model.md`](docs/security/certificate-trust-model.md) for the mTLS trust model.
 
 ### 12.1 What the certificates do today, and what must be replaced
 
