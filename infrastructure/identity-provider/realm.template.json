@@ -23,11 +23,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["https://auth.uagp.test:9000/login/oauth2/code/keycloak"],
+      "redirectUris": ["https://auth.uagp.test:8443/login/oauth2/code/keycloak"],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://auth.uagp.test:9000/*",
+        "post.logout.redirect.uris": "https://auth.uagp.test:8443/*",
         "backchannel.logout.session.required": "false"
       },
       "defaultClientScopes": ["web-origins", "profile", "email", "roles"],

@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("uagp.bff")
 public record BffProperties(@DefaultValue("false") boolean enabled, @DefaultValue("bff.uagp.test") String host, @DefaultValue("uagp") String registrationId,
                             @DefaultValue("gateway-bff") String clientId, @DefaultValue("") String clientSecret, String authorizationUri, String tokenUri, String jwkSetUri,
-                            String revocationUri, String endSessionUri, @DefaultValue("https://auth.uagp.test:9000") String issuer,
+                            String revocationUri, String endSessionUri, @DefaultValue("https://auth.uagp.test:8443") String issuer,
                             @DefaultValue("https://bff.uagp.test:8443") String publicBase,
                             @DefaultValue({"openid", "profile", "project:read", "project:write", "project:admin", "report:read", "report:generate", "pat:manage"}) List<String> scopes,
                             @DefaultValue("8h") Duration absoluteTimeout, @DefaultValue("") String sslBundle) {

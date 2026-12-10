@@ -46,16 +46,16 @@ uagp:
     host: bff.uagp.test
     client-id: gateway-bff
     client-secret: ${BFF_CLIENT_SECRET:}
-    authorization-uri: https://auth.uagp.test:9000/oauth2/authorize
-    token-uri: https://auth.uagp.test:9000/oauth2/token
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
-    revocation-uri: https://auth.uagp.test:9000/oauth2/revoke
-    end-session-uri: https://auth.uagp.test:9000/connect/logout
+    authorization-uri: https://auth.uagp.test:8443/oauth2/authorize
+    token-uri: https://auth.uagp.internal:9000/oauth2/token
+    jwk-set-uri: https://auth.uagp.internal:9000/oauth2/jwks
+    revocation-uri: https://auth.uagp.internal:9000/oauth2/revoke
+    end-session-uri: https://auth.uagp.test:8443/connect/logout
     public-base: https://bff.uagp.test:8443
     ssl-bundle: outbound
   auth:
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: https://auth.uagp.test:8443
+    jwk-set-uri: https://auth.uagp.internal:9000/oauth2/jwks
     ssl-bundle: outbound
   exchange:
     client-id: api-gateway

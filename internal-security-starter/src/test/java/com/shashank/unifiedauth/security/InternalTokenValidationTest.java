@@ -43,7 +43,7 @@ class InternalTokenValidationTest {
     @Test
     void wrongIssuer() throws Exception {
         refused(keys.sign(keys.good().issuer("https://evil.example").build()), "iss");
-        accepted(keys.sign(keys.good().issuer("https://auth.uagp.test:9000").build()));
+        accepted(keys.sign(keys.good().issuer("https://auth.uagp.test:8443").build()));
     }
 
     @Test

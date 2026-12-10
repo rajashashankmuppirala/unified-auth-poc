@@ -17,12 +17,12 @@ import org.junit.jupiter.api.Test;
 class NameResolutionProbeIT {
 
     static final Set<String> ALL = Set.of("auth.uagp.test", "idp.uagp.test", "app-a.uagp.test", "app-b.uagp.test",
-            "bff.uagp.test", "auth.uagp.internal", "tomcat.uagp.internal");
+            "bff.uagp.test", "auth.uagp.internal", "idp.uagp.internal", "tomcat.uagp.internal");
 
     /** names a role must resolve; every other name in ALL must NOT resolve */
     static final Map<String, Set<String>> MUST_RESOLVE = Map.of(
             "public", Set.of("auth.uagp.test", "idp.uagp.test", "app-a.uagp.test", "app-b.uagp.test", "bff.uagp.test"),
-            "private", Set.of("auth.uagp.test", "auth.uagp.internal", "tomcat.uagp.internal"),
+            "private", ALL,
             "cross", ALL);
 
     @Test
@@ -41,6 +41,7 @@ class NameResolutionProbeIT {
         if (!"public".equals(System.getenv("RUNNER_ROLE"))) return;
         assertThat(resolves("tomcat.uagp.internal")).isFalse();
         assertThat(resolves("auth.uagp.internal")).isFalse();
+        assertThat(resolves("idp.uagp.internal")).isFalse();
     }
 
     @Test

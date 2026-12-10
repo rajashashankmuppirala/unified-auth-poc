@@ -92,7 +92,7 @@ public class SpikeServerConfig {
     OAuth2AuthorizationService authorizations() { return new InMemoryOAuth2AuthorizationService(); }
 
     @Bean
-    AuthorizationServerSettings settings() { return AuthorizationServerSettings.builder().issuer("https://auth.uagp.test:9000").build(); }
+    AuthorizationServerSettings settings() { return AuthorizationServerSettings.builder().issuer("https://auth.uagp.test:8443").build(); }
 
     @Bean
     JWKSource<SecurityContext> jwks() throws Exception {

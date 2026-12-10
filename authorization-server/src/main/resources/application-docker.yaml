@@ -1,6 +1,7 @@
 # Container profile. Secrets arrive as environment variables from .env (scripts/setup.sh); nothing secret is written here.
 server:
   port: 9000
+  forward-headers-strategy: framework
   ssl:
     bundle: public
 
@@ -43,11 +44,11 @@ uagp:
     providers:
       keycloak:
         name: Keycloak (upstream test provider)
-        issuer: https://idp.uagp.test:8444/realms/uagp
+        issuer: https://idp.uagp.test:8443/realms/uagp
         client-id: uagp-authorization-server
         secret-property: KEYCLOAK_AS_CLIENT_SECRET
-        authorization-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/auth
-        token-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/token
-        jwk-set-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/certs
+        authorization-uri: https://idp.uagp.test:8443/realms/uagp/protocol/openid-connect/auth
+        token-uri: https://idp.uagp.internal:8444/realms/uagp/protocol/openid-connect/token
+        jwk-set-uri: https://idp.uagp.internal:8444/realms/uagp/protocol/openid-connect/certs
         ssl-bundle: server-ca
-        end-session-uri: https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/logout
+        end-session-uri: https://idp.uagp.test:8443/realms/uagp/protocol/openid-connect/logout

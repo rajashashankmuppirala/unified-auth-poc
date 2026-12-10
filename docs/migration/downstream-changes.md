@@ -10,8 +10,8 @@ platform:
   security:
     role: service                          # mandatory, no default; a service cannot start without it
     ssl-bundle: keyserver                  # trust of the server CA, with hostname verification, used to fetch keys
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: https://auth.uagp.test:8443
+    jwk-set-uri: https://auth.uagp.test:8443/oauth2/jwks
     audience: service-a                    # exactly this one
     allowed-callers: [api-gateway]         # client_id values permitted to present tokens
     own-scopes: [project:read, project:write, project:admin]   # authorities are built only from these

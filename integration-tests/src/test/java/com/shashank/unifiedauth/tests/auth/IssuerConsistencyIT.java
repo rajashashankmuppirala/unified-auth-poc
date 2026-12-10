@@ -22,9 +22,9 @@ class IssuerConsistencyIT {
         var d = c.get("/.well-known/openid-configuration");
         assertThat(d.status()).isEqualTo(200);
         var json = d.json();
-        assertThat(json.get("issuer")).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(json.get("issuer")).isEqualTo("https://auth.uagp.test:8443");
         for (String k : List.of("authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint", "revocation_endpoint")) {
-            assertThat((String) json.get(k)).as(k).startsWith("https://auth.uagp.test:9000/");
+            assertThat((String) json.get(k)).as(k).startsWith("https://auth.uagp.test:8443/");
         }
         assertThat(json.get("code_challenge_methods_supported").toString()).isEqualTo("[S256]");
     }
@@ -45,7 +45,15 @@ class IssuerConsistencyIT {
     }
 
     @Test
-    void thePublicRunnerReachesDiscoveryOnlyThroughTheCanonicalHostName() throws Exception {
-        assertThatThrownBy(() -> new OAuthTestClient().get("https://auth.uagp.internal:9000/.well-known/openid-configuration")).isInstanceOf(Exception.class);
+    void theInternalDiscoveryListenerIsReachableOnlyFromTheBackend() throws Exception {
+        var client = new OAuthTestClient();
+        String internal = "https://auth.uagp.internal:9000/.well-known/openid-configuration";
+        if ("public".equals(System.getenv("RUNNER_ROLE"))) {
+            assertThatThrownBy(() -> client.get(internal)).isInstanceOf(java.io.IOException.class);
+        } else {
+            var response = client.get(internal);
+            assertThat(response.status()).isEqualTo(200);
+            assertThat(response.json()).containsEntry("issuer", OAuthTestClient.BASE);
+        }
     }
 }

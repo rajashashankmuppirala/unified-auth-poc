@@ -60,10 +60,10 @@ flowchart LR
     direction LR
     subgraph edge[network: edge]
       GW[api-gateway<br/>8443 published]
-      ASPUB[authorization-server<br/>9000 published]
-      KC[keycloak<br/>8444 published]
     end
     subgraph backend[network: backend, internal]
+      ASPUB[authorization-server<br/>9000 private network]
+      KC[keycloak<br/>8444 private network]
       TC[tomcat<br/>8443 not published]
       ASPRIV[authorization-server<br/>9443 private listener]
     end
@@ -72,8 +72,8 @@ flowchart LR
   GW --- backend
   ASPUB --- ASPRIV
   Browser((Browser or curl)) -->|8443| GW
-  Browser -->|9000| ASPUB
-  Browser -->|8444| KC
+  GW -->|HTTPS: auth host| ASPUB
+  GW -->|HTTPS: idp host| KC
   GW -->|mTLS| TC
   GW -->|mTLS| ASPRIV
   TC -->|mTLS| ASPRIV

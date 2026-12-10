@@ -1,5 +1,5 @@
 uagp:
   auth:
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: https://auth.uagp.test:8443
+    jwk-set-uri: https://auth.uagp.test:8443/oauth2/jwks
     ssl-bundle: outbound

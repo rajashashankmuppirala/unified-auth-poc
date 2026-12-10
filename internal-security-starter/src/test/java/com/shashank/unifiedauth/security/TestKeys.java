@@ -21,13 +21,13 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 /** Test-owned key set: real RS256 signatures over real claim sets, one defect at a time. */
 final class TestKeys {
 
-    static final String ISSUER = "https://auth.uagp.test:9000";
+    static final String ISSUER = "https://auth.uagp.test:8443";
     final RSAKey key;
     final PlatformSecurityProperties props;
 
     TestKeys() throws Exception {
         key = new RSAKeyGenerator(2048).keyID("test-key").generate();
-        props = new PlatformSecurityProperties(PlatformSecurityProperties.Role.SERVICE, "bundle", ISSUER, "https://auth.uagp.test:9000/oauth2/jwks", "service-a",
+        props = new PlatformSecurityProperties(PlatformSecurityProperties.Role.SERVICE, "bundle", ISSUER, "https://auth.uagp.test:8443/oauth2/jwks", "service-a",
                 List.of("api-gateway"), false, java.time.Duration.ofSeconds(30), List.of("project:read", "project:write"), Map.of("api-gateway", "CN=api-gateway,OU=workload,O=uagp"));
     }
 

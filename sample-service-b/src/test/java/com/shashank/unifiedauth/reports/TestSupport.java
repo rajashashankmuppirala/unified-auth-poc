@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 /** Real-signature test tokens and workload certificates for service tests. The service's own validators and caller check run unchanged. */
 final class TestSupport {
 
-    static final String ISSUER = "https://auth.uagp.test:9000";
+    static final String ISSUER = "https://auth.uagp.test:8443";
     static final String ALICE = "usr_00000000-0000-0000-0000-000000000001";
     static final String BOB = "usr_00000000-0000-0000-0000-000000000002";
     static final String CAROL = "usr_00000000-0000-0000-0000-000000000004";

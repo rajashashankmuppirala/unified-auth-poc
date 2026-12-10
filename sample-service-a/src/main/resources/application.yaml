@@ -59,8 +59,8 @@ platform:
   security:
     role: service
     ssl-bundle: keyserver
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: https://auth.uagp.test:8443
+    jwk-set-uri: https://auth.uagp.internal:9000/oauth2/jwks
     audience: service-a
     allowed-callers: [api-gateway]
     own-scopes: [project:read, project:write, project:admin]

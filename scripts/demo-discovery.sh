@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
 set -a; . ./.env; set +a
 CA=infrastructure/certificates/out/public/server-ca.pem
-PORT=${AS_HOST_PORT:-9000}
+PORT=8443
 
 summarize() { python3 -c '
 import sys, json
@@ -23,8 +23,9 @@ curl -sS --fail --cacert "$CA" --resolve "auth.uagp.test:$PORT:127.0.0.1" "https
 issuer_from() { sed -n 's/.*"issuer":"\([^"]*\)".*/\1/p'; }
 host_issuer=$(curl -sS --fail --cacert "$CA" --resolve "auth.uagp.test:$PORT:127.0.0.1" "https://auth.uagp.test:$PORT/.well-known/openid-configuration" | issuer_from)
 runner_issuer() {   # $1 = public|private
+  docker compose --profile tests build "tests-$1" >&2
   docker compose --profile tests run --rm --no-deps --entrypoint sh "tests-$1" -c \
-    'wget -qO- --ca-certificate=/ca/server-ca.pem https://auth.uagp.test:9000/.well-known/openid-configuration' | issuer_from
+    'wget -qO- --ca-certificate=/ca/server-ca.pem https://auth.uagp.test:8443/.well-known/openid-configuration' | issuer_from
 }
 echo "== from the public runner (edge network: the Gateway side), server CA trusted, verification on"
 public_issuer=$(runner_issuer public); echo "  issuer: $public_issuer"

@@ -19,7 +19,7 @@ By hand:
 
 ```bash
 set -a; . ./.env; set +a; CA=infrastructure/certificates/out/public/server-ca.pem
-curl -sS --cacert $CA -u "external-automation-client:$AUTOMATION_CLIENT_SECRET" -d grant_type=client_credentials -d scope=report:read https://auth.uagp.test:9000/oauth2/token
+curl -sS --cacert $CA -u "external-automation-client:$AUTOMATION_CLIENT_SECRET" -d grant_type=client_credentials -d scope=report:read https://auth.uagp.test:8443/oauth2/token
 ```
 
 The client may request only `report:read`; asking for more is refused. The client cannot call the exchange endpoint. Tests: `ClientCredentialsIT`, `MachineAccessIT`, `ExchangePolicyIT`.

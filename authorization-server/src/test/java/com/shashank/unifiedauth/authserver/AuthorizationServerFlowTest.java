@@ -34,7 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class AuthorizationServerFlowTest {
 
-    static final String ISSUER = "https://auth.uagp.test:9000";
+    static final String ISSUER = "https://auth.uagp.test:8443";
     static final String REDIRECT = "https://app-a.uagp.test:8443/callback";
     @Autowired MockMvc mvc;
     final ObjectMapper json = new ObjectMapper();

@@ -96,7 +96,7 @@ class FederationIT {
         var frank = redeem(federatedAuthorize("frank", "KC_USER_FRANK_PASSWORD", challenge(v2)), v2);
         assertThat(erin.claims().getSubject()).startsWith("usr_").isNotEqualTo(frank.claims().getSubject());
         for (var t : List.of(erin, frank)) {
-            assertThat(t.claims().getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+            assertThat(t.claims().getIssuer()).isEqualTo("https://auth.uagp.test:8443");
             assertThat(t.claims().getStringListClaim("roles")).containsExactly("VIEWER");
             assertThat(t.claims().getStringListClaim("scope")).doesNotContain("project:write", "report:generate");
             assertThat(t.claims().getClaims().keySet()).as("no upstream claims are copied").doesNotContain("email", "preferred_username", "realm_access", "resource_access", "azp", "sid");

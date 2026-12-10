@@ -12,8 +12,8 @@ import org.springframework.security.oauth2.server.authorization.oidc.authenticat
 /** T123: where the browser goes after the Authorization Server session has ended. */
 class FederatedLogoutHandlerTest {
 
-    static final String ISSUER = "https://auth.uagp.test:9000";
-    static final String UPSTREAM = "https://idp.uagp.test:8444/realms/uagp/protocol/openid-connect/logout";
+    static final String ISSUER = "https://auth.uagp.test:8443";
+    static final String UPSTREAM = "https://idp.uagp.test:8443/realms/uagp/protocol/openid-connect/logout";
     static final String APP = "https://app-a.uagp.test:8443/";
 
     private OidcLogoutAuthenticationToken token(String target, String state) {

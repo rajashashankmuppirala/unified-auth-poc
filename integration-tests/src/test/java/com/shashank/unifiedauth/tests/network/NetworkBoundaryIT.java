@@ -25,16 +25,17 @@ class NetworkBoundaryIT {
 
     @Test
     void tomcatAndThePrivateNamesDoNotResolveOnTheEdgeNetwork() {
-        for (String name : new String[] {"tomcat.uagp.internal", "auth.uagp.internal"}) {
+        for (String name : new String[] {"tomcat.uagp.internal", "auth.uagp.internal", "idp.uagp.internal"}) {
             assertThatThrownBy(() -> InetAddress.getByName(name)).as(name).isInstanceOf(UnknownHostException.class);
         }
     }
 
     @Test
     void thePrivateListenerPortIsNotOpenOnTheAddressesTheEdgeCanReach() throws Exception {
-        refusesConnections("auth.uagp.test", 9443);                    // the AS is on the edge network under this name, but its private connector is bound to the backend interface only
+        refusesConnections("auth.uagp.test", 9443);                    // these public names resolve to the Gateway
         refusesConnections("app-a.uagp.test", 9443);
-        refusesConnections("auth.uagp.test", 8443);                    // and no business port either
+        refusesConnections("auth.uagp.test", 9000);
+        refusesConnections("idp.uagp.test", 8444);
         refusesConnections("app-a.uagp.test", 8080);
         refusesConnections("auth.uagp.test", 9001);                    // management ports are not exposed
         refusesConnections("app-a.uagp.test", 9001);

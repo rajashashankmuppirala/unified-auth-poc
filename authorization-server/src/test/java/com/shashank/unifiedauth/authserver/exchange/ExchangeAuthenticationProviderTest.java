@@ -33,7 +33,7 @@ class ExchangeAuthenticationProviderTest {
     @org.junit.jupiter.api.BeforeEach
     void serverContext() {
         org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder.setContext(new org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContext() {
-            public String getIssuer() { return "https://auth.uagp.test:9000"; }
+            public String getIssuer() { return "https://auth.uagp.test:8443"; }
             public org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings getAuthorizationServerSettings() { return org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings.builder().issuer(getIssuer()).build(); }
         });
     }

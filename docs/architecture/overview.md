@@ -12,11 +12,11 @@ flowchart LR
   end
   subgraph edge[edge network - published ports]
     GW[api-gateway :8443]
-    AS[authorization-server :9000]
-    KC[keycloak :8444]
   end
   subgraph backend[backend network - internal, nothing published]
-    ASP[authorization-server :9443 private]
+    AS[authorization-server :9000 browser-facing through Gateway]
+    KC[keycloak :8444 browser-facing through Gateway]
+    ASP[authorization-server :9443 mTLS]
     TC[Tomcat :8443]
     SA[service-a.war]
     SB[service-b.war]
@@ -24,10 +24,9 @@ flowchart LR
     TC --- SB
   end
   B -->|HTTPS| GW
-  B -->|HTTPS| AS
-  B -->|HTTPS| KC
+  GW -->|HTTPS: auth host| AS
+  GW -->|HTTPS: idp host| KC
   C -->|HTTPS| GW
-  C -->|HTTPS| AS
   AS -->|HTTPS back channel| KC
   AS === ASP
   GW -->|exchange, introspection, identity API| ASP
@@ -44,10 +43,11 @@ Every workload connection (Gateway to Tomcat, Gateway or Service A to the Author
 | Container | Hostname(s) | Ports (published?) | Networks | Certificates held | Volumes |
 |-----------|-------------|--------------------|----------|-------------------|---------|
 | `certs` (one-shot) | — | none | none | creates all | certs |
-| `api-gateway` | `app-a.uagp.test`, `app-b.uagp.test`, `bff.uagp.test` | 8443 (yes), 9001 mgmt (no) | edge, backend | server: gateway; client: `api-gateway` | certs (own) |
-| `authorization-server` | `auth.uagp.test`, `auth.uagp.internal` | 9000 (yes), 9443 (no), 9001 (no) | edge, backend | server: auth public, auth private; trusts workload CA | as-data, as-keys, certs (own) |
-| `keycloak` | `idp.uagp.test` | 8444 (yes) | edge | server: idp | none (realm import) |
-| `tomcat` | `tomcat.uagp.internal` | 8443 (no) | backend | server: tomcat; client: `service-a`; trusts workload CA | svc-data, certs (own) |
+| `api-gateway` | `app-a.uagp.test`, `app-b.uagp.test`, `bff.uagp.test`, `auth.uagp.test`, `idp.uagp.test` | 8443 (yes) | edge, backend | server: gateway; client: `api-gateway` | certs (own) |
+| `authorization-server` | `auth.uagp.internal` | 9000 (no), 9443 (no) | backend | server: auth public, auth private; trusts workload CA | as-data, as-keys, certs (own) |
+| `keycloak` | `idp.uagp.internal` | 8444 (no) | backend | server: idp | none (realm import) |
+| `tomcat` | `idp.uagp.internal` | backend → Keycloak |
+| `tomcat.uagp.internal` | 8443 (no) | backend | server: tomcat; client: `service-a`; trusts workload CA | svc-data, certs (own) |
 | `tests-public` | — | none | edge | server CA; `rogue` | reports |
 | `tests-private` | — | none | backend | server CA; dev workload keys | reports |
 | `tests-cross` | — | none | edge, backend | server CA; dev workload keys; `rogue`, `intruder`, `expired` | reports |
@@ -56,8 +56,7 @@ Every workload connection (Gateway to Tomcat, Gateway or Service A to the Author
 at a service, browser flows). Outages are driven by the host script `scripts/test-outage.sh`;
 no container can control Docker.
 
-Each container mounts only its own key material. Health checks use management ports, except
-Tomcat, which is checked by TCP connect because its only port requires a client certificate.
+Each runtime container mounts its own key material. Compose checks listener readiness with TCP connections.
 
 ## Hostname setup
 
@@ -71,22 +70,24 @@ Containers resolve the same names through Compose network aliases:
 
 | Name | Resolves on |
 |------|-------------|
-| `app-a/app-b/bff.uagp.test` | edge → gateway |
-| `auth.uagp.test` | edge and backend → authorization-server |
+| `app-a/app-b/bff.uagp.test` | edge and backend → Gateway |
+| `auth.uagp.test` | edge and backend → Gateway |
 | `auth.uagp.internal` | backend → authorization-server |
-| `idp.uagp.test` | edge → keycloak |
+| `idp.uagp.test` | edge and backend → Gateway |
+| `idp.uagp.internal` | backend → Keycloak |
 | `tomcat.uagp.internal` | backend → tomcat |
 
 ## Canonical URLs
 
 | Item | Value |
 |------|-------|
-| Issuer | `https://auth.uagp.test:9000` |
-| Discovery | `https://auth.uagp.test:9000/.well-known/openid-configuration` |
-| JWKS (browsers and services) | `https://auth.uagp.test:9000/oauth2/jwks` |
+| Issuer | `https://auth.uagp.test:8443` |
+| Discovery | `https://auth.uagp.test:8443/.well-known/openid-configuration` |
+| JWKS for public clients | `https://auth.uagp.test:8443/oauth2/jwks` |
+| JWKS for the Gateway and services | `https://auth.uagp.internal:9000/oauth2/jwks` |
 | Private token endpoint | `https://auth.uagp.internal:9443/oauth2/token` |
-| Upstream issuer | `https://idp.uagp.test:8444/realms/uagp` |
-| Federation callback | `https://auth.uagp.test:9000/login/oauth2/code/keycloak` |
+| Upstream issuer | `https://idp.uagp.test:8443/realms/uagp` |
+| Federation callback | `https://auth.uagp.test:8443/login/oauth2/code/keycloak` |
 | app-a redirect | `https://app-a.uagp.test:8443/callback` |
 | app-b redirect | `https://app-b.uagp.test:8443/callback` |
 | BFF redirect | `https://bff.uagp.test:8443/login/oauth2/code/uagp` |

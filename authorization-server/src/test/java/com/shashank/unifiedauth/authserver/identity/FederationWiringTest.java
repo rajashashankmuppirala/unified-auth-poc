@@ -32,7 +32,7 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 class FederationWiringTest {
 
-    static final String KC = "https://idp.uagp.test:8444/realms/uagp";
+    static final String KC = "https://idp.uagp.test:8443/realms/uagp";
     EmbeddedDatabase db; UserRepository users; FederatedLoginSuccessHandler handler;
     org.springframework.security.core.session.SessionRegistryImpl sessions = new org.springframework.security.core.session.SessionRegistryImpl();
 

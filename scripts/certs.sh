@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generates (or lists) the development certificates in a container: no host OpenSSL or Java needed. Certificates are created by the one-shot "certs" service and are
-# never overwritten while valid.
+# updated in place if the required server hostnames change.
 #   scripts/certs.sh            generate if missing, then list identities and expiry
 #   scripts/certs.sh --renew    delete the generated certificates first (and the realm file), then generate fresh ones
 set -euo pipefail

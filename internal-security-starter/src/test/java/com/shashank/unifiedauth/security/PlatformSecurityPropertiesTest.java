@@ -20,8 +20,8 @@ class PlatformSecurityPropertiesTest {
         Map<String, Object> m = new HashMap<>();
         m.put("platform.security.role", "service");
         m.put("platform.security.ssl-bundle", "keyserver");
-        m.put("platform.security.issuer-uri", "https://auth.uagp.test:9000");
-        m.put("platform.security.jwk-set-uri", "https://auth.uagp.test:9000/oauth2/jwks");
+        m.put("platform.security.issuer-uri", "https://auth.uagp.test:8443");
+        m.put("platform.security.jwk-set-uri", "https://auth.uagp.test:8443/oauth2/jwks");
         m.put("platform.security.audience", "service-a");
         m.put("platform.security.allowed-callers[0]", "api-gateway");
         m.put("platform.security.own-scopes[0]", "project:read");

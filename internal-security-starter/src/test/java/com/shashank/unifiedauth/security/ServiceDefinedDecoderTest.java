@@ -82,12 +82,12 @@ class ServiceDefinedDecoderTest {
                 .withUserConfiguration(Web.class, decoderConfig)
                 .withPropertyValues("spring.ssl.bundle.jks.keyserver.truststore.location=file:" + file, "spring.ssl.bundle.jks.keyserver.truststore.password=changeit",
                         "spring.ssl.bundle.jks.keyserver.truststore.type=PKCS12", "platform.security.role=" + role, "platform.security.ssl-bundle=keyserver",
-                        "platform.security.issuer-uri=https://auth.uagp.test:9000", "platform.security.jwk-set-uri=https://auth.uagp.test:9000/oauth2/jwks", "platform.security.audience=service-a",
+                        "platform.security.issuer-uri=https://auth.uagp.test:8443", "platform.security.jwk-set-uri=https://auth.uagp.test:8443/oauth2/jwks", "platform.security.audience=service-a",
                         "platform.security.allowed-callers[0]=api-gateway", "platform.security.own-scopes[0]=project:read", "platform.security.workloads.api-gateway=CN=api-gateway,OU=workload,O=uagp");
     }
 
     static String token(Consumer<JWTClaimsSet.Builder> tweak) throws Exception {
-        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("https://auth.uagp.test:9000").subject("usr_1").audience("service-a").jwtID(UUID.randomUUID().toString())
+        JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer("https://auth.uagp.test:8443").subject("usr_1").audience("service-a").jwtID(UUID.randomUUID().toString())
                 .issueTime(new Date()).notBeforeTime(new Date()).expirationTime(new Date(System.currentTimeMillis() + 60_000))
                 .claim("token_use", "internal").claim("client_id", "api-gateway").claim("scope", List.of("project:read")).claim("principal_type", "user")
                 .claim("origin_client_id", "spa-app-a").claim("source_type", "oauth").claim("auth_method", "interactive").claim("act", Map.of("sub", "api-gateway"));

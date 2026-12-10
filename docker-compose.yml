@@ -1,5 +1,4 @@
-# Local topology (T020). Public hostnames need one /etc/hosts line for manual browsing; see quickstart.md.
-# Published ports: 8443 (Gateway), 8444 (Keycloak), 9000 (Authorization Server). Nothing else.
+# Local topology. Only the Gateway is published to the host.
 name: uagp
 
 networks:
@@ -38,7 +37,9 @@ services:
       - --import-realm
       - --http-enabled=false
       - --https-port=8444
-      - --hostname=https://idp.uagp.test:8444
+      - --hostname=https://idp.uagp.test:8443
+      - --hostname-backchannel-dynamic=true
+      - --proxy-headers=xforwarded
       - --https-key-store-file=/certs/server.p12
       - --https-key-store-type=PKCS12
       - --health-enabled=false
@@ -47,11 +48,9 @@ services:
     volumes:
       - ./infrastructure/identity-provider/out/uagp-realm.json:/opt/keycloak/data/import/uagp-realm.json:ro
       - ./infrastructure/certificates/out/idp:/certs:ro
-    ports:
-      - "8444:8444"
     networks:
-      edge:
-        aliases: [idp.uagp.test]
+      backend:
+        aliases: [idp.uagp.internal]
     depends_on:
       certs: { condition: service_completed_successfully }
     healthcheck:
@@ -81,15 +80,9 @@ services:
       - ./infrastructure/certificates/out/auth:/certs:ro
       - as-data:/data
       - as-keys:/keys
-    ports:
-      # Default 9000 matches the issuer URL. AS_HOST_PORT exists only to work around a host port conflict;
-      # browsing from the host then needs the conflict resolved, because the issuer URL contains :9000.
-      - "${AS_HOST_PORT:-9000}:9000"
     networks:
-      edge:
-        aliases: [auth.uagp.test]
       backend:
-        aliases: [auth.uagp.test, auth.uagp.internal]
+        aliases: [auth.uagp.internal]
     depends_on:
       certs: { condition: service_completed_successfully }
       keycloak: { condition: service_started }
@@ -114,8 +107,9 @@ services:
       - "8443:8443"
     networks:
       edge:
-        aliases: [app-a.uagp.test, app-b.uagp.test, bff.uagp.test]
-      backend: {}
+        aliases: &gateway-hosts [app-a.uagp.test, app-b.uagp.test, bff.uagp.test, auth.uagp.test, idp.uagp.test]
+      backend:
+        aliases: *gateway-hosts
     depends_on:
       certs: { condition: service_completed_successfully }
     healthcheck:

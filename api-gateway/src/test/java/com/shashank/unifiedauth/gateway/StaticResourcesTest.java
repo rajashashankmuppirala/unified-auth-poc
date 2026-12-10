@@ -77,7 +77,7 @@ class StaticResourcesTest {
         var response = getFrom("app-a.uagp.test", "/").getResponse();
         String csp = response.getHeader("Content-Security-Policy");
         assertThat(csp).contains("script-src 'self'").contains("style-src 'self'").contains("object-src 'none'").contains("frame-ancestors 'none'")
-                .contains("connect-src 'self' https://auth.uagp.test:9000");
+                .contains("connect-src 'self' https://auth.uagp.test:8443");
         assertThat(csp).doesNotContain("unsafe-inline").doesNotContain("unsafe-eval").doesNotContain("*");
         assertThat(response.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
         assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");

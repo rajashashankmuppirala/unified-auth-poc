@@ -39,7 +39,7 @@ class PrivateListenerSpikeTest {
         HttpResponse<String> r = SpikeSupport.form(SpikeSupport.client("tests/api-gateway.p12", null), priv() + "/oauth2/token", CC);
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         var claims = SpikeSupport.claims(SpikeSupport.field(r.body(), "access_token"));
-        assertThat(claims.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(claims.getIssuer()).isEqualTo("https://auth.uagp.test:8443");
         assertThat(claims.getSubject()).isEqualTo("api-gateway");
         System.out.println("SPIKE1 private port issued token iss=" + claims.getIssuer());
     }

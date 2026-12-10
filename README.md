@@ -4,7 +4,7 @@ One **Authorization Server** issues every token. One **Gateway** authenticates e
 
 ## Implementation branches
 
-This README describes `main`, the original mTLS implementation. Its downstream services validate JWTs and independently verify the presenting workload's certificate. The other branches retain token exchange and downstream JWT validation with different TLS setups.
+This README describes `main`, the mTLS implementation. Spring Cloud Gateway is its only published HTTPS entry point for UI, APIs, and sign-in. Downstream services validate JWTs and independently verify the presenting workload's certificate. The other branches retain token exchange and downstream JWT validation with different TLS setups.
 
 | Implementation | What it demonstrates |
 |---|---|
@@ -34,32 +34,34 @@ In both alternatives, the allowlist checks which client the Authorization Server
 
 ```mermaid
 flowchart LR
-  B[Browser<br/>SPA or BFF session] -->|HTTPS| GW
-  C[Script or machine<br/>PAT or client credentials] -->|HTTPS| GW
-  GW[API Gateway<br/>validate external credential<br/>route policy, exchange] -->|mTLS + internal JWT| TC
-  GW -->|private mTLS: exchange, introspect, identity API| ASP
-  subgraph backend[backend network: nothing published]
-    TC[Tomcat 11<br/>service-a.war, service-b.war]
-    ASP[Authorization Server<br/>private listener 9443]
+  B[Browser or API client] -->|HTTPS :8443| GW[Spring Cloud Gateway<br/>Angular UI, API routing, sign-in proxy]
+  subgraph backend[Private backend network]
+    AS[Authorization Server<br/>browser-facing endpoints :9000]
+    ASP[Authorization Server<br/>private workload listener :9443]
+    KC[Keycloak :8444]
+    TC[Tomcat<br/>service-a.war and service-b.war]
   end
-  AS[Authorization Server<br/>public listener 9000<br/>sign-in, PKCE, PATs, JWT issuance, RFC 8693] --- ASP
-  AS -->|OIDC back channel| KC[Keycloak<br/>upstream IdP]
-  B -->|PKCE sign-in| AS
-  TC -->|JWKS| AS
-  TC -->|delegation, machine token<br/>mTLS| ASP
+  GW -->|Verified HTTPS: auth host| AS
+  GW -->|Verified HTTPS: idp host| KC
+  GW -->|mTLS: exchange, introspect, identity API| ASP
+  GW -->|mTLS + internal JWT| TC
+  AS --- ASP
+  AS -->|HTTPS OIDC back channel| KC
+  TC -->|mTLS: delegation and machine tokens| ASP
+  TC -->|HTTPS: public signing keys| AS
 ```
 
 | Component | Technology | Responsibility |
 |-----------|-----------|----------------|
 | `authorization-server` | Spring Authorization Server, Spring Security 7.2, H2 | Sign-in, PKCE, federation, PAT store and API, token exchange, internal client credentials, discovery, JWKS, revocation |
-| `api-gateway` | Spring Cloud Gateway Server MVC | The only external entry; mechanism selection, route policy, exchange, header allow-lists, optional BFF and cache; serves the Angular apps |
+| `api-gateway` | Spring Cloud Gateway Server MVC | The only external entry; mechanism selection, route policy, exchange, header allow-lists, optional BFF and cache; serves Angular and proxies sign-in |
 | `internal-security-starter` | Spring Boot starter | Downstream validation only; no sign-in, issuance or PAT code |
 | `sample-service-a`, `sample-service-b` | WARs in one Tomcat 11 | Projects and reports, with ownership rules; Service A delegates to B |
 | `sample-ui` | Angular 21 | App A, App B (SPA mode) and the BFF mode UI |
 | Keycloak 26 | | Upstream identity provider |
 | `integration-tests` | JUnit 6, Playwright (Chromium) | Tests against the real containers |
 
-Networks: `edge` (published ports 8443 Gateway, 9000 Authorization Server, 8444 Keycloak) and `backend` (internal; nothing published). Full diagrams, including five more sequences and the certificate model: [`docs/architecture/diagrams.md`](docs/architecture/diagrams.md).
+The Gateway is the only service on the published host port, `8443`. All five public hostnames resolve to that listener. The Gateway serves Angular on the app hosts and proxies an explicit set of OAuth, OIDC, and login routes on the auth and IdP hosts over verified HTTPS. The Authorization Server, Keycloak, and downstream Tomcat have no published ports. Exchange, introspection, the Identity API, and Tomcat business calls remain on the backend network and require workload certificates. Full diagrams, including five more sequences and the certificate model: [`docs/architecture/diagrams.md`](docs/architecture/diagrams.md).
 
 ### The core request, in one sequence
 
@@ -98,7 +100,7 @@ Policy tables (scopes, clients, exchange, routes): [`docs/architecture/matrices.
 | Docker with Compose v2, about 8 GB memory | Everything else (Java 21, Maven, Node, Playwright) runs in containers |
 | `curl`, `jq`, `python3`, `openssl` | Command-line demos and `scripts/verify-examples.sh` only |
 | `sudo` once | `/etc/hosts` entry, browser use only |
-| Free ports 8443, 8444, 9000 | If 9000 is busy use `AS_HOST_PORT=19000`: command-line demos and tests work; **browser sign-in needs 9000** because the issuer URL contains it |
+| Free host port 8443 | One HTTPS listener serves UI, APIs, Authorization Server, and Keycloak routes |
 
 ## 5. Quick start
 
@@ -109,7 +111,7 @@ scripts/start.sh      # creates .env and certificates, starts, returns when ever
 scripts/demo.sh core  # the command-line demonstration, in order
 ```
 
-Open **https://app-a.uagp.test:8443**. The browser warns about the development CA until you trust `infrastructure/certificates/out/public/server-ca.pem` (optional). Every secret is generated into the git-ignored `.env`; nothing real is in the repository.
+Open **https://app-a.uagp.test:8443**. The browser warns about the development CA until you trust `infrastructure/certificates/out/public/server-ca.pem` (optional). Setup generates local secrets into the Git-ignored `.env`. For an existing checkout, `scripts/start.sh` refreshes server certificates that need new DNS names using the existing development CA.
 
 ## 6. Validate every capability
 
@@ -126,7 +128,7 @@ Run `scripts/start.sh` first. "Expect" is what a correct system does; each row n
 | 7 | Refusals | `scripts/demo.sh negative` | Garbage, altered, ID-token and wrong-PAT credentials 401; viewer, PAT and non-admin writes 403; spoofed `X-User-Id` ignored; unregistered redirect 400 | `GatewayErrorsIT`, `HeaderSanitizationIT`, `ResourceServerRejectionIT` |
 | 8 | Token exchange policy | `scripts/test.sh --suite private` | External clients, wrong audience, extra scope all refused | `ExchangePolicyIT` |
 | 9 | Delegation and machine calls | Browser: app-a, Projects, "Generate report"; as `carol` "Rebuild reports" | Report shows service-a acting on your behalf; rebuild says no person involved | `DelegationIT`, `MachineCallIT`, `ServiceCrossAudienceIT` |
-| 10 | Private network and mTLS | `scripts/demo.sh mtls`; `scripts/check-boundary.sh` | No cert, rogue CA, expired cert refused at the handshake; wrong identity 401/403; only 8443, 8444, 9000 published | `MutualTlsIT`, `NetworkBoundaryIT` |
+| 10 | Private network and mTLS | `scripts/demo.sh mtls`; `scripts/check-boundary.sh` | No cert, rogue CA, expired cert refused at the handshake; wrong identity 401/403; only Gateway port 8443 published | `MutualTlsIT`, `NetworkBoundaryIT` |
 | 11 | Fail closed | `scripts/test-outage.sh` | 503 while the Authorization Server is down; recovery after restart | `AuthorizationServerOutageIT` |
 | 12 | No credential leaks | `scripts/scan-logs.sh` | "LOG SCAN PASSED" (scanner proven by planted values) | `CredentialLeakScanIT` |
 | 13 | Executable documentation | `scripts/verify-examples.sh` | 13 of 13 documented curl calls return the documented status | (the script) |
@@ -190,8 +192,8 @@ Passwords are generated into `.env` (`USER_*_PASSWORD`, `KC_USER_*`).
 | https://app-a.uagp.test:8443 | App A, SPA mode |
 | https://app-b.uagp.test:8443 | App B (SSO with A) |
 | https://bff.uagp.test:8443 | BFF mode (when enabled) |
-| https://auth.uagp.test:9000 | Authorization Server: `/.well-known/openid-configuration`, `/oauth2/jwks` |
-| https://idp.uagp.test:8444 | Keycloak |
+| https://auth.uagp.test:8443 | Authorization Server: `/.well-known/openid-configuration`, `/oauth2/jwks` |
+| https://idp.uagp.test:8443 | Keycloak |
 
 OAuth clients: `spa-app-a`, `spa-app-b` (public, PKCE), `gateway-bff` (confidential), `external-automation-client` (client credentials), `api-gateway`, `service-a`, `service-b` (mutual TLS). Matrix: [`docs/security/client-registration-matrix.md`](docs/security/client-registration-matrix.md).
 
@@ -204,7 +206,7 @@ OAuth clients: `spa-app-a`, `spa-app-b` (public, PKCE), `gateway-bff` (confident
 
 ## 12. Alternatives to certificates, and how to keep routing secure
 
-This section describes design options beyond the mTLS configuration on `main`, which uses two development CAs. See [Implementation branches](#implementation-branches) for the tested HTTP and Gateway-only HTTPS variants, and [`docs/security/certificate-trust-model.md`](docs/security/certificate-trust-model.md) for the mTLS trust model.
+This section describes design options beyond the mTLS configuration on `main`, which uses two development CAs. See [Implementation branches](#implementation-branches) for the tested HTTP and Gateway-only TLS variants, and [`docs/security/certificate-trust-model.md`](docs/security/certificate-trust-model.md) for the mTLS trust model.
 
 ### 12.1 What the certificates do today, and what must be replaced
 
@@ -266,7 +268,7 @@ Routing safety in this POC does **not** come from certificates alone; these cont
 
 1. **Fixed destinations.** The route table fixes scheme, host, path prefix and audience; the caller supplies only the path (`RouterConfig`, `RouteTable`). No caller-controlled URL, `resource` parameter or `Host` override reaches the proxy.
 2. **Deny by default.** A request is routed only if method, path, mechanism, principal type and every scope match a route; anything else is refused (`RouteAuthorizationManager`).
-3. **Network isolation.** Keep services and the private listener on an internal network or behind a Kubernetes `NetworkPolicy` that allows only the Gateway (and Service A to Service B and the Authorization Server). Publish nothing but the Gateway, the public Authorization Server listener and the identity provider.
+3. **Network isolation.** Keep services and the private listener on an internal network or behind a Kubernetes `NetworkPolicy` that allows only the Gateway (and Service A to Service B and the Authorization Server). Publish only the Gateway, which proxies the browser-facing Authorization Server and identity provider routes.
 4. **Header allow-list.** Forward only the listed headers and replace `Authorization` with the internal token; never forward cookies, forwarded-for or identity headers (`HeaderAllowlist`).
 5. **One audience per token, checked by each service**, plus the allowed-caller list and the `act` check. With certificates gone, make the allowed-caller check use the *authenticated* identity from B or the mesh.
 6. **Short lifetimes and revalidation.** Internal tokens of at most 120 s and a source check on every request (and on every cache hit) stay as they are.
@@ -294,7 +296,7 @@ scripts/reset.sh                # stop and delete data, certificates, .env
 scripts/reset.sh --all          # also build output
 ```
 
-Common issues: `Could not resolve host` (the `/etc/hosts` line); `SSL certificate problem` (use `--cacert infrastructure/certificates/out/public/server-ca.pem`, never `-k`); port in use (`AS_HOST_PORT=19000`); `503` from the Gateway (Authorization Server down: `docker compose up -d --wait authorization-server`); `404` on the BFF host (start with `UAGP_BFF=true`). More: [`docs/demo-walkthrough.md`](docs/demo-walkthrough.md#troubleshooting).
+Common issues: `Could not resolve host` (the `/etc/hosts` line); `SSL certificate problem` (use `--cacert infrastructure/certificates/out/public/server-ca.pem`, never `-k`); port in use (free host port 8443); `503` from the Gateway (Authorization Server down: `docker compose up -d --wait authorization-server`); `404` on the BFF host (start with `UAGP_BFF=true`). More: [`docs/demo-walkthrough.md`](docs/demo-walkthrough.md#troubleshooting).
 
 ## 14. Documentation map
 

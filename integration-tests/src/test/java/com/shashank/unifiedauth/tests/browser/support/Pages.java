@@ -19,7 +19,7 @@ public final class Pages {
     public static final String APP_A = "https://app-a.uagp.test:8443";
     public static final String APP_B = "https://app-b.uagp.test:8443";
     public static final String APP_BFF = "https://bff.uagp.test:8443";
-    public static final String AUTH = "https://auth.uagp.test:9000";
+    public static final String AUTH = "https://auth.uagp.test:8443";
     static final double TIMEOUT = 20_000;
     public static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*");
 

@@ -140,7 +140,7 @@ class ExchangeReplacementSpikeTest {
         JWTClaimsSet c = SpikeSupport.claims(SpikeSupport.field(r.body(), "access_token"));
         assertThat(c.getBooleanClaim("spike_handled")).isTrue();
         assertThat(c.getAudience()).containsExactly("service-b");                 // not the default client_id audience
-        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:8443");
         System.out.println("SPIKE2 custom type reached our converter; aud=" + c.getAudience() + " iss=" + c.getIssuer());
     }
 

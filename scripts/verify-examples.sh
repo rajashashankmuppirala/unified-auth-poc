@@ -21,7 +21,7 @@ cat > "$WORK/run.sh" <<RUN
 set +e
 curl() { # real curl, same arguments, plus: map the documented host names to this machine and record the status of the call
   local h; h=\$(mktemp)
-  command curl --connect-to "auth.uagp.test:9000:127.0.0.1:\${AS_HOST_PORT:-9000}" --connect-to "app-a.uagp.test:8443:127.0.0.1:8443" -D "\$h" "\$@"
+  command curl --connect-to "auth.uagp.test:9000:127.0.0.1:8443" --connect-to "auth.uagp.test:8443:127.0.0.1:8443" --connect-to "app-a.uagp.test:8443:127.0.0.1:8443" -D "\$h" "\$@"
   local rc=\$?
   grep -E '^HTTP/' "\$h" | tail -1 | awk '{print \$2}' >> "$WORK/actual.txt"
   rm -f "\$h"

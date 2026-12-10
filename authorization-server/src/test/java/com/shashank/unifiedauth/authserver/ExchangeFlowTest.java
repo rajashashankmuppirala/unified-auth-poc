@@ -65,7 +65,7 @@ class ExchangeFlowTest {
         assertThat(body).containsEntry("issued_token_type", AT).containsEntry("token_type", "Bearer").doesNotContainKey("refresh_token");
         assertThat(((String) body.get("scope")).split(" ")).containsExactlyInAnyOrder("project:read", "report:read");
         JWTClaimsSet c = verified((String) body.get("access_token"));
-        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:8443");
         assertThat(c.getAudience()).containsExactly("service-a");
         assertThat(c.getSubject()).isEqualTo("usr_00000000-0000-0000-0000-000000000001");
         assertThat(c.getStringClaim("client_id")).isEqualTo("api-gateway");
@@ -191,7 +191,7 @@ class ExchangeFlowTest {
     @Test
     void discoveryPublishesTheMutualTlsAliasesAndKeepsTheIssuer() throws Exception {
         Map<String, Object> d = map(mvc.perform(get("/.well-known/openid-configuration")).andReturn().getResponse().getContentAsString());
-        assertThat(d.get("issuer")).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(d.get("issuer")).isEqualTo("https://auth.uagp.test:8443");
         @SuppressWarnings("unchecked") Map<String, Object> aliases = (Map<String, Object>) d.get("mtls_endpoint_aliases");
         assertThat(aliases).containsEntry("token_endpoint", "https://auth.uagp.internal:9443/oauth2/token").containsEntry("introspection_endpoint", "https://auth.uagp.internal:9443/oauth2/introspect");
     }

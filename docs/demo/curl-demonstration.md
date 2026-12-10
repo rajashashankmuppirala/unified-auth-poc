@@ -11,7 +11,7 @@ Each step can also be run alone (`scripts/demo.sh discovery|machine|pat|mtls|neg
 ## Discovery (real output)
 
 ```
-issuer:         https://auth.uagp.test:9000
+issuer:         https://auth.uagp.test:8443
 pkce methods:   ['S256']
 jwks keys:      [('rXSD8JxeIY70...', 'RS256')] private material present: False
 OK: the same canonical issuer is seen from all three places.      (host, public runner, private runner)
@@ -30,4 +30,4 @@ TOKEN=$(scripts/demo.sh token alice)                      # a real PKCE sign-in,
 curl -sS --cacert $CA -H "Authorization: Bearer $TOKEN" https://app-a.uagp.test:8443/api/projects
 ```
 
-If the host names are not in `/etc/hosts`, add `--connect-to app-a.uagp.test:8443:127.0.0.1:8443` (and `auth.uagp.test:9000:127.0.0.1:$AS_HOST_PORT`).
+If the host names are not in `/etc/hosts`, add `--connect-to app-a.uagp.test:8443:127.0.0.1:8443` (and `auth.uagp.test:8443:127.0.0.1:8443`).

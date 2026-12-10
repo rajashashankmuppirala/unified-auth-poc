@@ -17,7 +17,7 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 /** T040 / AC-067: account confusion is prevented by keying on (issuer, subject) only. */
 class FederatedIdentityServiceTest {
 
-    static final String KC = "https://idp.uagp.test:8444/realms/uagp";
+    static final String KC = "https://idp.uagp.test:8443/realms/uagp";
     EmbeddedDatabase db; UserRepository users; FederatedIdentityService service;
 
     @BeforeEach

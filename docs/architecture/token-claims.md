@@ -1,7 +1,7 @@
 # Token Claim Definitions
 
 All access tokens: JWS, `alg=RS256`, header `typ=at+jwt`, header `kid`. Issuer
-`https://auth.uagp.test:9000`. Clock skew accepted: 30 s, so a token is accepted until
+`https://auth.uagp.test:8443`. Clock skew accepted: 30 s, so a token is accepted until
 `exp + 30 s`. Claims come only from validated server-side data, never from request values.
 
 | Claim | Origin | A: external user | B: external machine | C: internal user | D: internal machine |

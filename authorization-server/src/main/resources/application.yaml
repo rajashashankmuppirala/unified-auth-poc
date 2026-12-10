@@ -30,8 +30,8 @@ platform:
   security:                      # role authorization-server: validators for the identity API, no chain registered by the starter
     role: authorization-server
     ssl-bundle: server-ca
-    issuer-uri: https://auth.uagp.test:9000
-    jwk-set-uri: https://auth.uagp.test:9000/oauth2/jwks
+    issuer-uri: https://auth.uagp.test:8443
+    jwk-set-uri: https://auth.uagp.internal:9000/oauth2/jwks
     audience: identity-api
     allowed-callers: [api-gateway]
     workloads:
@@ -40,7 +40,7 @@ platform:
 uagp:
   pat:
     hash-key: ${PAT_HASH_KEY:}   # from the environment; never logged
-  issuer: https://auth.uagp.test:9000
+  issuer: https://auth.uagp.test:8443
   cors:
     allowed-origins:
       - https://app-a.uagp.test:8443

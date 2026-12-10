@@ -29,7 +29,7 @@ class ExchangePolicyIT {
         var t = TokenInspector.of((String) r.json().get("access_token")).verifiedWith(gatewayClient.jwks());
         var c = t.claims();
         assertThat(t.type()).isEqualTo("at+jwt");
-        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:9000");
+        assertThat(c.getIssuer()).isEqualTo("https://auth.uagp.test:8443");
         assertThat(c.getAudience()).containsExactly("service-a");
         assertThat(c.getSubject()).isEqualTo("usr_00000000-0000-0000-0000-000000000001");
         assertThat(c.getStringClaim("client_id")).isEqualTo("api-gateway");

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 [ -f .env ] || ./scripts/setup.sh
 set -a; . ./.env; set +a
 CA=infrastructure/certificates/out/public/server-ca.pem
-AS_PORT=${AS_HOST_PORT:-9000}
+AS_PORT=8443
 GW_PORT=8443
 AS="https://auth.uagp.test:$AS_PORT"
 GW="https://app-a.uagp.test:$GW_PORT"
@@ -33,7 +33,7 @@ user_token_json() { # $1 login  $2 password  $3 scope
   as_curl -c "$jar" -b "$jar" -o /dev/null "$authz"
   csrf=$(as_curl -c "$jar" -b "$jar" "$AS/login" | sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' | head -1)
   loc=$(as_curl -c "$jar" -b "$jar" -o /dev/null -D - --data-urlencode "username=$1" --data-urlencode "password=$2" --data-urlencode "_csrf=$csrf" "$AS/login" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
-  loc=$(as_curl -c "$jar" -b "$jar" -o /dev/null -D - "${loc/https:\/\/auth.uagp.test:9000/$AS}" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
+  loc=$(as_curl -c "$jar" -b "$jar" -o /dev/null -D - "$loc" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
   code=$(printf '%s' "$loc" | sed -n 's/.*[?&]code=\([^&]*\).*/\1/p')
   rm -f "$jar"
   as_curl -d grant_type=authorization_code -d client_id=spa-app-a --data-urlencode "redirect_uri=$redirect" -d "code=$code" -d "code_verifier=$verifier" "$AS/oauth2/token"

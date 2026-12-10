@@ -20,7 +20,7 @@ import com.nimbusds.jose.util.JSONObjectUtils;
 /** Real HTTPS protocol calls against the Authorization Server: browser-style login, authorization-code with PKCE, token calls. */
 public final class OAuthTestClient {
 
-    public static final String BASE = System.getenv().getOrDefault("AUTH_BASE", "https://auth.uagp.test:9000");
+    public static final String BASE = System.getenv().getOrDefault("AUTH_BASE", "https://auth.uagp.test:8443");
     public static final String APP_A_REDIRECT = "https://app-a.uagp.test:8443/callback";
 
     public record Response(int status, String body, java.net.http.HttpHeaders headers) {

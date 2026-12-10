@@ -1,6 +1,7 @@
 # Container profile: HTTPS on 8443 with the gateway server certificate (Phase 0 skeleton).
 server:
   port: 8443
+  forward-headers-strategy: none
   ssl:
     bundle: gateway
 spring:
@@ -16,8 +17,18 @@ spring:
             location: file:/certs/truststore-server-ca.p12
             password: ${KEYSTORE_PASSWORD}
             type: PKCS12
+        sign-in:
+          truststore:
+            location: file:/certs/truststore-server-ca.p12
+            password: ${KEYSTORE_PASSWORD}
+            type: PKCS12
         gateway:
           keystore:
             location: file:/certs/server.p12
             password: ${KEYSTORE_PASSWORD}
             type: PKCS12
+uagp:
+  edge:
+    idp-origin: https://idp.uagp.test:8443
+    auth-upstream: https://auth.uagp.internal:9000
+    idp-upstream: https://idp.uagp.internal:8444

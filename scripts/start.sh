@@ -20,6 +20,6 @@ echo "Running. Modes: binding=${UAGP_BINDING:-false} bff=${UAGP_BFF:-false} cach
 echo "  Application A  https://app-a.uagp.test:8443   (direct SPA, PKCE)"
 echo "  Application B  https://app-b.uagp.test:8443"
 [ "${UAGP_BFF:-false}" = true ] && echo "  BFF mode       https://bff.uagp.test:8443"
-echo "  Authorization Server  https://auth.uagp.test:9000 (published on host port ${AS_HOST_PORT:-9000})   Keycloak  https://idp.uagp.test:8444"
+echo "  Authorization Server  https://auth.uagp.test:8443 (via Gateway)   Keycloak  https://idp.uagp.test:8443 (via Gateway)"
 echo "  Trust the CA in your browser (optional): infrastructure/certificates/out/public/server-ca.pem"
 echo "  Development users: alice bob (USER), victor (VIEWER), carol (ADMIN); passwords are in .env (USER_*_PASSWORD)"

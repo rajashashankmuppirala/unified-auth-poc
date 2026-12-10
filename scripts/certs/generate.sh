@@ -3,7 +3,7 @@
 # infrastructure/certificates/Dockerfile) or anywhere a JDK is on PATH.
 #   OUT (default /out)  output folder; KEYSTORE_PASSWORD  required.
 # Layout: out/<component>/*.p12. CA private keys live only in out/_ca and are never mounted into
-# runtime containers. Reruns never overwrite existing files.
+# runtime containers. Reruns preserve keys unless a server certificate needs new DNS names.
 set -euo pipefail
 OUT=${OUT:-/out}
 PW=${KEYSTORE_PASSWORD:?KEYSTORE_PASSWORD is required}
@@ -25,7 +25,17 @@ mkca() {
 # leaf <ca> <alias> <dn> <san-or-empty> <eku> <outfile> [validity] [startdate]
 leaf() {
   local ca=$1 alias=$2 dn=$3 san=$4 eku=$5 outfile=$6 validity=${7:-825} start=${8:-}
-  [ -f "$outfile" ] && return 0
+  if [ -f "$outfile" ]; then
+    [ "$eku" = serverAuth ] || return 0
+    local listing dns missing=false
+    listing=$(LC_ALL=C keytool -list -v -alias "$alias" -keystore "$outfile" -storepass "$PW")
+    local names=()
+    IFS=, read -r -a names <<< "$san"
+    for dns in "${names[@]}"; do
+      if ! grep -Fxq "  DNSName: ${dns#dns:}" <<< "$listing"; then missing=true; break; fi
+    done
+    [ "$missing" = true ] || return 0
+  fi
   local tmp="$T/$alias.p12"
   rm -f "$tmp"
   kt -genkeypair -alias "$alias" -keyalg RSA -keysize 2048 -dname "$dn" -validity "$validity" -keystore "$tmp" -storetype PKCS12 -keypass "$PW"
@@ -37,7 +47,12 @@ leaf() {
   kt "${args[@]}" "${ext[@]}"
   kt -importcert -alias ca -file "$OUT/public/$ca.pem" -keystore "$tmp"
   kt -importcert -alias "$alias" -file "$T/$alias.pem" -keystore "$tmp"
-  mkdir -p "$(dirname "$outfile")"; cp "$tmp" "$outfile"
+  local staged
+  mkdir -p "$(dirname "$outfile")"
+  staged=$(mktemp "$outfile.XXXXXXXX")
+  cp "$tmp" "$staged"
+  chmod a+r "$staged"
+  mv -f "$staged" "$outfile"
 }
 
 # truststore <outfile> <ca-name>...
@@ -55,10 +70,10 @@ mkca rogue-ca   "CN=UAGP Untrusted CA, $O"
 
 SRV=serverAuth; CLI=clientAuth
 # --- server certificates (server CA): hostnames from docs/architecture/overview.md
-leaf server-ca gateway     "CN=gateway.uagp.test, $O"  "dns:app-a.uagp.test,dns:app-b.uagp.test,dns:bff.uagp.test" $SRV "$OUT/gateway/server.p12"
-leaf server-ca auth-public "CN=auth.uagp.test, $O"     "dns:auth.uagp.test"     $SRV "$OUT/auth/public.p12"
+leaf server-ca gateway     "CN=gateway.uagp.test, $O"  "dns:app-a.uagp.test,dns:app-b.uagp.test,dns:bff.uagp.test,dns:auth.uagp.test,dns:idp.uagp.test" $SRV "$OUT/gateway/server.p12"
+leaf server-ca auth-public "CN=auth.uagp.test, $O"     "dns:auth.uagp.test,dns:auth.uagp.internal"     $SRV "$OUT/auth/public.p12"
 leaf server-ca auth-private "CN=auth.uagp.internal, $O" "dns:auth.uagp.internal" $SRV "$OUT/auth/private.p12"
-leaf server-ca idp         "CN=idp.uagp.test, $O"      "dns:idp.uagp.test"      $SRV "$OUT/idp/server.p12"
+leaf server-ca idp         "CN=idp.uagp.test, $O"      "dns:idp.uagp.test,dns:idp.uagp.internal"      $SRV "$OUT/idp/server.p12"
 leaf server-ca tomcat      "CN=tomcat.uagp.internal, $O" "dns:tomcat.uagp.internal" $SRV "$OUT/tomcat/server.p12"
 
 # --- workload certificates (workload CA): subject DN CN=<id>,OU=workload,O=uagp

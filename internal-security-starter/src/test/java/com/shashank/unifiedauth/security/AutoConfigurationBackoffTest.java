@@ -33,7 +33,7 @@ class AutoConfigurationBackoffTest {
                 .withUserConfiguration(WebSecurityEnabled.class)
                 .withPropertyValues("spring.ssl.bundle.jks.keyserver.truststore.location=file:" + file, "spring.ssl.bundle.jks.keyserver.truststore.password=changeit",
                         "spring.ssl.bundle.jks.keyserver.truststore.type=PKCS12", "platform.security.role=" + role, "platform.security.ssl-bundle=keyserver",
-                        "platform.security.issuer-uri=https://auth.uagp.test:9000", "platform.security.jwk-set-uri=https://auth.uagp.test:9000/oauth2/jwks", "platform.security.audience=service-a",
+                        "platform.security.issuer-uri=https://auth.uagp.test:8443", "platform.security.jwk-set-uri=https://auth.uagp.test:8443/oauth2/jwks", "platform.security.audience=service-a",
                         "platform.security.allowed-callers[0]=api-gateway", "platform.security.own-scopes[0]=project:read", "platform.security.workloads.api-gateway=CN=api-gateway,OU=workload,O=uagp");
     }
 
